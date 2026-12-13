@@ -1,0 +1,18 @@
+{
+  "network": "preprod",
+  "operator": "addr_test1vqnjzxptrslrpavskaz3k0amkmwamn40w7gd5eh20v9cghstuflmk",
+  "scripts": {
+    "purse.purse.spend": {
+      "hash": "8bcc673d7331df0f03e9b457394d8cbb291d59ace33fca0f09f7b566",
+      "address": "addr_test1wz9uceeawvca7rcrax69ww2d3jajj82e4n3nljs0p8mm2esun2my6",
+      "bytes": 481,
+      "referenceScript": "4270f361d0ac839e2497840147b9d738c565dee499625c0e1290408a671e87e3#0"
+    },
+    "loan.loan.spend": {
+      "hash": "60c0aea982ffea05355352254f47672fdc21e8f31c8110cc07e86a81",
+      "address": "addr_test1wpsvpt4fstl75pf42dfz2n68vuhacg0g7vwgzyxvql5x4qgwzt5v2",
+      "bytes": 1188,
+      "referenceScript": "34e810eac166149dc172544d22a3693a3cb47a59e6f2b0685914ebaf14a59aa1#0"
+    }
+  }
+}
