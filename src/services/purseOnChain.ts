@@ -14,7 +14,7 @@ import { userAddress } from "@/services/cardano/keys";
 //   CARDANO_NETWORK        preprod | mainnet
 //   CARDANO_KEY_FILE       JSON with `ed25519_sk` (the operator wallet), or CARDANO_SECRET_KEY
 //   CARDANO_MASTER_SECRET  or CARDANO_MASTER_FILE: 32 bytes hex, member keys are derived from it
-//   CARDANO_ASSET         usdcx (default) | ada: ada holds test ADA and works on preprod only; mainnet is always USDCx
+//   CARDANO_ASSET         usdm (default) | usdcx | ada: ada holds test ADA and works on preprod only; there is no USDM on preprod, so usdm on preprod also holds test ADA
 //   CARDANO_NGN_PER_USD    naira to the dollar when sizing the on-chain amount (default 1500)
 //   CARDANO_MAX_UNITS      cap on one purse lock, in the asset's smallest unit (mainnet safety)
 //   CARDANO_LOAN_DAYS      loan term in days (30); collateral is principal / BILLS_LTV_PERCENT (50%: twice the principal)
@@ -43,8 +43,14 @@ export const USDCX = {
   mainnet: "1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e345553444378",
   preprod: "31dde3db98ad05feb688d4dbb146b3b6054e1246cbcef98c79b0bf665553444378",
 } as const;
-/** What a purse holds. USDCx always, except on the testnet where CARDANO_ASSET=ada holds test ADA (there is no USDCx faucet). Mainnet ignores the setting. */
-export const assetFor = (net: "preprod" | "mainnet", setting?: string) => (net === "preprod" && (setting || "").toLowerCase() === "ada" ? "lovelace" : USDCX[net]);
+/** USDM (Moneta), Cardano's fiat-backed dollar. Mainnet only: there is no USDM on preprod. Name is CIP-68 prefix 0014df10 + "USDM". */
+export const USDM = { mainnet: "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d" } as const;
+/** What a purse holds. USDM by default, USDCx if set. On the testnet (no USDM, no USDCx faucet) test ADA stands in. Mainnet ignores "ada". */
+export const assetFor = (net: "preprod" | "mainnet", setting?: string) => {
+  const s = (setting || "usdm").toLowerCase();
+  if (net === "preprod") return s === "usdcx" ? USDCX.preprod : "lovelace";
+  return s === "usdcx" ? USDCX.mainnet : USDM.mainnet;
+};
 export const asset = () => assetFor(network(), env.CARDANO_ASSET);
 /** A purse UTxO also carries ~2 ADA (the ledger requires it); the operator pays it, and it stays with the purse. */
 const withMinAda = (units: bigint): Record<string, bigint> => (asset() === "lovelace" ? { lovelace: units } : { [asset()]: units, lovelace: 2_000_000n });

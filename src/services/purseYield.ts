@@ -27,7 +27,7 @@ import { chainEnabled, get, members, asset, network, readMaster } from "@/servic
 const env = process.env;
 export const liqwidMode = () => env.PURSE_YIELD_SOURCE === "liqwid" && chainEnabled();
 const stakePercent = () => BigInt(Math.min(95, Math.max(0, Math.round(Number(env.PURSE_STAKE_PERCENT || 70)))));
-const marketId = () => env.LIQWID_MARKET || "USDCx";
+const marketId = () => env.LIQWID_MARKET || "USDM";
 const liqNet = () => (network() === "mainnet" ? "mainnet" : "preview") as "mainnet" | "preview";
 const yieldKey = (purseId: string) => deriveYieldKey(readMaster()!, purseId, network());
 const idle = async (purseId: string) => ((await (await get()).held(yieldKey(purseId).address))[asset()] ?? 0n);

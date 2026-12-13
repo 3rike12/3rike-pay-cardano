@@ -45,7 +45,7 @@ export const RULES: Record<string, Rule> = {
   PURSE_YIELD_PERCENT: n(0, 100),
   // Purses on Cardano. The key files (CARDANO_KEY_FILE, CARDANO_MASTER_FILE) are secrets: environment only.
   CARDANO_NETWORK: e("preprod", "mainnet"),
-  CARDANO_ASSET: e("usdcx", "ada"),
+  CARDANO_ASSET: e("usdm", "usdcx", "ada"),
   CARDANO_NGN_PER_USD: n(1, 100000),
   CARDANO_MAX_UNITS: i(1),
   CARDANO_LOAN_DAYS: i(1, 3650),

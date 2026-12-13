@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { koboToUnits, chainEnabled, explorerUrl, USDCX, assetFor } from "@/services/purseOnChain";
+import { koboToUnits, chainEnabled, explorerUrl, USDCX, USDM, assetFor } from "@/services/purseOnChain";
 
 afterEach(() => { delete process.env.CARDANO_NGN_PER_USD; delete process.env.CARDANO_NETWORK; });
 
@@ -20,8 +20,10 @@ describe("purse on chain", () => {
     expect(assetFor("preprod", "ada")).toBe("lovelace");
     expect(assetFor("preprod", "ADA")).toBe("lovelace");
     expect(assetFor("preprod", "usdcx")).toBe(USDCX.preprod);
-    expect(assetFor("preprod")).toBe(USDCX.preprod);
-    expect(assetFor("mainnet", "ada")).toBe(USDCX.mainnet); // never ADA on mainnet
+    expect(assetFor("preprod")).toBe("lovelace"); // no USDM on preprod
+    expect(assetFor("mainnet")).toBe(USDM.mainnet);
+    expect(assetFor("mainnet", "usdcx")).toBe(USDCX.mainnet);
+    expect(assetFor("mainnet", "ada")).toBe(USDM.mainnet); // never ADA on mainnet
   });
   it("links to the right explorer", () => {
     expect(explorerUrl("ab")).toBe("https://preprod.cardanoscan.io/transaction/ab");
