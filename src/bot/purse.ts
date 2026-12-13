@@ -1,4 +1,7 @@
-import { explorerUrl } from "@/services/purseOnChain";
+import { explorerUrl, chainEnabled } from "@/services/purseOnChain";
+
+/** The line about the Cardano side: a link when the transaction went through, a note when it is queued for retry. */
+const chainNote = (tx?: string | null) => (tx ? `\nOn chain: ${explorerUrl(tx)}` : chainEnabled() ? "\n⏳ The on-chain step is queued and retries on its own." : "");
 import { parsePurseRequest, parseProposalAnswer } from "@/utils/purseNlu";
 import * as funds from "@/services/purseFunds";
 import { OrderRefused } from "@/services/orderErrors";
@@ -51,7 +54,7 @@ export function createPurseBot(deps: PurseBotDeps) {
         return true;
       }
       const amt = kobo(r.proposal.amount);
-      await say(phone, `✅ Approved and done: ${amt} (${a.code}).${r.chainTx ? `\nOn chain: ${explorerUrl(r.chainTx)}` : ""}`);
+      await say(phone, `✅ Approved and done: ${amt} (${a.code}).${chainNote(r.chainTx)}`);
       for (const m of others) await say(m.phone, `✅ *${a.code}* went through: ${amt}.`).catch(() => undefined);
       if (r.toPhone && r.proposal.kind === "spend") await say(r.toPhone, `You received ${amt} from a purse.`).catch(() => undefined);
       return true;
@@ -95,7 +98,7 @@ export function createPurseBot(deps: PurseBotDeps) {
             return true;
           }
           if (r.activated) {
-            await say(phone, `✅ You're in. Everyone approved, so *${r.purse.name}* is open with ${kobo(r.purse.total)} locked.${r.chainTx ? `\nOn chain: ${explorerUrl(r.chainTx)}` : ""}`);
+            await say(phone, `✅ You're in. Everyone approved, so *${r.purse.name}* is open with ${kobo(r.purse.total)} locked.${chainNote(r.chainTx)}`);
             for (const m of r.purse.members.filter((m) => m.userId !== user.id)) await say(m.phone, `✅ *${r.purse.name}* is open: everyone approved. ${kobo(r.purse.total)} is in the purse.`).catch(() => undefined);
           } else {
             const left = r.purse.members.filter((m) => m.status === "invited").length;
@@ -129,7 +132,7 @@ export function createPurseBot(deps: PurseBotDeps) {
           const target = await openPurse(user.id, req.name, true);
           if (typeof target === "string") { await say(phone, target); return true; }
           const r = await funds.repayLoan({ purseId: target.id, userId: user.id });
-          await say(phone, r ? `✅ Paid back ${kobo(r.paid)} to *${target.name}* (${kobo(r.interest)} of it interest, which stays in the purse).` : `You have no loan from *${target.name}*.`);
+          await say(phone, r ? `✅ Paid back ${kobo(r.paid)} to *${target.name}* (${kobo(r.interest)} of it interest, which stays in the purse).${chainNote(r.chainTx)}` : `You have no loan from *${target.name}*.`);
           return true;
         }
         case "list": {

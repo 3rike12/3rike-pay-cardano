@@ -1,4 +1,4 @@
-import { spendProposal } from "@/services/purseOnChain";
+import { spendProposal, lendOnChain, repayOnChain, loanTerms } from "@/services/purseOnChain";
 import crypto from "node:crypto";
 import { prisma } from "@/db/prisma";
 import { config } from "@/config";
@@ -134,6 +134,7 @@ export async function vote(p: { code: string; userId: string; approve: boolean; 
 async function execute(prop: any, now: Date): Promise<VoteResult> {
   const claimed = await prisma.purseProposal.updateMany({ where: { id: prop.id, status: "open" }, data: { status: "executed", executedAt: now } });
   if (claimed.count !== 1) return { outcome: "ignored" };
+  let loanId: string | null = null;
   const revert = () => prisma.purseProposal.updateMany({ where: { id: prop.id }, data: { status: "open", executedAt: null } });
   await accrue(prop.purseId, now);
   const pr = await load(prop.purseId);
@@ -144,7 +145,8 @@ async function execute(prop: any, now: Date): Promise<VoteResult> {
   }
   try {
     if (prop.kind === "loan") {
-      await prisma.purseLoan.create({ data: { purseId: prop.purseId, userId: prop.proposerId, principal: prop.amount, rateBps: loanRateBps(), openedAt: now } });
+      const created: any = await prisma.purseLoan.create({ data: { purseId: prop.purseId, userId: prop.proposerId, principal: prop.amount, rateBps: loanRateBps(), openedAt: now, ...loanTerms(prop.amount, now) } });
+      loanId = created.id;
       await testPost({ userId: prop.proposerId, key: `purse-pay:${prop.code}`, nairaMinor: prop.amount, reason: `purse loan ${prop.code}` });
     } else if (prop.destination === "member" && prop.toUserId) {
       await testPost({ userId: prop.toUserId, key: `purse-pay:${prop.code}`, nairaMinor: prop.amount, reason: `purse payment ${prop.code}` });
@@ -155,12 +157,12 @@ async function execute(prop: any, now: Date): Promise<VoteResult> {
     throw e;
   }
   const to: any = prop.toUserId ? await prisma.user.findUnique({ where: { id: prop.toUserId } }) : null;
-  const chainTx = await spendProposal(prop);
+  const chainTx = loanId ? await lendOnChain(loanId) : await spendProposal(prop);
   return { outcome: "executed", proposal: { ...prop, status: "executed" }, toPhone: to?.phone, ...(chainTx ? { chainTx } : {}) };
 }
 
 /** Pay back a member's open loan in full, with interest. The interest stays in the pool. */
-export async function repayLoan(p: { purseId: string; userId: string; now?: Date }): Promise<{ paid: bigint; interest: bigint } | null> {
+export async function repayLoan(p: { purseId: string; userId: string; now?: Date }): Promise<{ paid: bigint; interest: bigint; chainTx?: string } | null> {
   const now = p.now ?? new Date();
   await accrue(p.purseId, now);
   const loan = (await openLoans(p.purseId, p.userId))[0];
@@ -174,5 +176,6 @@ export async function repayLoan(p: { purseId: string; userId: string; now?: Date
   }
   const closed = await prisma.purseLoan.updateMany({ where: { id: loan.id, status: "open" }, data: { status: "repaid", closedAt: now } });
   if (closed.count === 1) await prisma.purse.updateMany({ where: { id: p.purseId }, data: { poolKobo: { increment: owed } } });
-  return { paid: owed, interest: owed - (loan.principal as bigint) };
+  const chainTx = closed.count === 1 ? await repayOnChain(loan.id) : null;
+  return { paid: owed, interest: owed - (loan.principal as bigint), ...(chainTx ? { chainTx } : {}) };
 }
