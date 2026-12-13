@@ -1010,7 +1010,7 @@ describe("a person without a shop (consumer path)", () => {
 
   it("sees a balance in the default currency", async () => {
     h.listBalances.mockResolvedValue([]);
-    expect(await say("/balance")).toContain("KES 0");
+    expect(await say("/balance")).toContain("NGN 0");
   });
 
   it("can choose NGN and the choice sticks on the user, not on a shop", async () => {

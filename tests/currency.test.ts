@@ -8,10 +8,10 @@ describe("currencyForCountry", () => {
     expect(currencyForCountry("NG")).toBe("NGN");
   });
 
-  it("falls back to KES for anything else", () => {
-    expect(currencyForCountry("RW")).toBe("KES");
-    expect(currencyForCountry(null)).toBe("KES");
-    expect(currencyForCountry(undefined)).toBe("KES");
+  it("falls back to naira for anything else", () => {
+    expect(currencyForCountry("RW")).toBe("NGN");
+    expect(currencyForCountry(null)).toBe("NGN");
+    expect(currencyForCountry(undefined)).toBe("NGN");
   });
 
   it("offers exactly three choices, which fit one WhatsApp button row", () => {

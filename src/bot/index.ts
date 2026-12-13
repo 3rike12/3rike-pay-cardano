@@ -1528,12 +1528,8 @@ export async function handleMessage(
         )
       : await whatsapp.sendButtonsMessage(
           phone,
-          `Hi ${displayName}! Welcome to 3rike Pay.\n\nAdd money from any chain, request payments, and cash out to a bank. Your balance is in one currency: KES by default, and you can change it any time with /currency.`,
-          [
-            { id: "top_up", title: "Add money" },
-            { id: "btn_menu", title: "Main Menu" },
-            { id: "business_profile", title: "Set up my shop" },
-          ]
+          `Hi ${displayName}! Welcome to 3rike Pay 🧪\n\nThis is a test version: everything runs on test naira, not real money.\n\n• *Invest in naira T-bills*: say *get test naira*, then *buy ₦5000 of tbills*\n• *Make a locked shared wallet* (a purse) with friends: say *create a purse*. Everyone approves what leaves it, it earns yield, and members can borrow against it. It runs on Cardano.\n\nYour balance is in naira by default; change it any time with /currency.`,
+          [{ id: "btn_menu", title: "Main Menu" }]
         );
 
     await logWebhookEvent(

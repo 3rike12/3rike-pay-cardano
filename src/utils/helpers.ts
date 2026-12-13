@@ -52,10 +52,13 @@ export const MERCHANT_CURRENCIES = [
   { code: "NGN", country: "NG", label: "Nigeria (NGN)" },
 ] as const;
 
-/** Balance/invoice currency for a business country. Anything else -> KES. */
+/** The balance currency when nothing else is known: naira, since the pilot is Nigeria first. */
+export const DEFAULT_CURRENCY = "NGN";
+
+/** Balance/invoice currency for a business country. Anything else -> naira. */
 export function currencyForCountry(country?: string | null): string {
   const match = MERCHANT_CURRENCIES.find((c) => c.country === String(country || "").toUpperCase());
-  return match ? match.code : "KES";
+  return match ? match.code : DEFAULT_CURRENCY;
 }
 
 export function formatWalletLines(
