@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3rike Pay · Slip</title>
+<meta name="claude:search" content="A landing page concept for 3rike Pay, a bank that lives in WhatsApp and sends money to any Nigerian bank from one typed sentence. The page is a light grey desk covered in white printed paper: a receipt that prints itself, three tear-off ticket stubs, a form that fills in from a typed line, a bank directory, an itemised bill and a ledger. Black grotesque headings with monospace receipt text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Slip. A grey desk, white paper, black ink. Every block is a different printed form,
+   and the only colour on the page is the rubber stamp on the receipt. */
+:root {
+  --ground: #f1f1ee;
+  --paper: #ffffff;
+  --ink: #0a0a0a;
+  --muted: #55554f;
+  --soft: #6a6a64;   /* small labels: 4.8:1 on the ground, 5.4:1 on paper */
+  --dim: #85857e;    /* leaders and perforations only, never text */
+  --rule: #d9d9d3;
+  --stamp: #0a8f47;  /* the SENT stamp and its tick. Nothing else. */
+
+  --display: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --wrap: 1240px;
+  --pad: clamp(20px, 4vw, 40px);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Paper lying on a desk: a tight contact shadow and a soft one from the room. */
+  --lift: drop-shadow(0 1px 1px rgba(10, 10, 10, 0.06)) drop-shadow(0 10px 16px rgba(10, 10, 10, 0.07)) drop-shadow(0 28px 44px rgba(10, 10, 10, 0.08));
+  --lift-box: 0 1px 1px rgba(10, 10, 10, 0.06), 0 10px 16px rgba(10, 10, 10, 0.06), 0 28px 44px rgba(10, 10, 10, 0.07);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p, dl, dd, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--ink); color: var(--paper); }
+
+h1 {
+  font-size: clamp(2.8rem, 6.4vw, 5.6rem);
+  font-weight: 500;
+  line-height: 0.97;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h3 {
+  font-size: 1.3rem;
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
+.block { padding-block: clamp(64px, 9vw, 128px); }
+.head { display: grid; gap: 18px; max-width: 44rem; }
+.head > p { color: var(--muted); font-size: clamp(1.05rem, 1.4vw, 1.2rem); max-width: 34em; }
+.head.above { margin-bottom: clamp(36px, 5vw, 60px); }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(36px, 6vw, 96px);
+  align-items: center;
+}
+.split.flip > .head { order: 2; }
+
+/* ------------------------------------------------------------ controls */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.2s var(--ease);
+}
+.pill:hover { background: #2b2b29; }
+.pill:active { transform: scale(0.98); }
+.pill svg { width: 1.15em; height: 1.15em; flex: none; }
+.pill.small { min-height: 44px; padding: 0 20px; font-size: 0.9375rem; }
+.text-link {
+  font-weight: 520;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.28em;
+  text-decoration-color: var(--dim);
+  transition: text-decoration-color 0.2s;
+}
+.text-link:hover { text-decoration-color: var(--ink); }
+
+/* ------------------------------------------------------------ nav */
+.nav-in {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding-block: 22px;
+}
+.wordmark { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; margin-right: auto; }
+.wordmark img { height: 23px; width: auto; filter: brightness(0); }
+.wordmark span { font-size: 1.3rem; font-weight: 640; letter-spacing: -0.035em; line-height: 1; }
+.nav-links { display: flex; gap: 26px; }
+.nav-links a { font-size: 0.9375rem; font-weight: 500; color: var(--muted); text-decoration: none; padding-block: 10px; }
+.nav-links a:hover { color: var(--ink); }
+.switch { display: inline-flex; padding: 3px; border: 1px solid #c9c9c2; border-radius: 999px; }
+.switch a {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 520;
+  color: var(--muted);
+  text-decoration: none;
+}
+.switch a:hover { color: var(--ink); }
+.switch a[aria-current] { background: var(--ink); color: #fff; }
+
+/* ------------------------------------------------------------ hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+  padding-top: clamp(36px, 5.5vw, 84px);
+  padding-bottom: clamp(72px, 9vw, 132px);
+}
+.hero-copy { display: grid; gap: clamp(22px, 2.6vw, 34px); justify-items: start; padding-top: clamp(0px, 2vw, 28px); }
+.lede { font-size: clamp(1.125rem, 1.55vw, 1.35rem); line-height: 1.42; color: var(--muted); max-width: 30em; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.fine { font-size: 0.9375rem; color: var(--soft); }
+
+/* The printer: a slot in the desk, and the slip that feeds out of it. */
+.printer { position: relative; justify-self: center; width: min(100%, 396px); padding-inline: 18px; }
+.slot {
+  position: relative;
+  z-index: 3;
+  height: 16px;
+  margin-inline: -18px;
+  border-radius: 9px;
+  background: linear-gradient(#2a2a28, #0a0a0a 72%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 14px -8px rgba(10, 10, 10, 0.55);
+}
+.slot::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: #000;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+/* Clipped along the slot only, so the paper's shadow can spill to the sides and below. */
+.feed { position: relative; margin-top: -7px; clip-path: inset(0 -140px -180px -140px); }
+.feed::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 26px;
+  background: linear-gradient(rgba(10, 10, 10, 0.2), transparent);
+  pointer-events: none;
+}
+.hang { position: relative; z-index: 1; transform: rotate(-1.5deg); transform-origin: 50% 0; filter: var(--lift); }
+
+/* ------------------------------------------------------------ slips */
+.slip {
+  --z: 8px;
+  position: relative;
+  padding: 30px 26px 36px;
+  background:
+    linear-gradient(90deg, rgba(10, 10, 10, 0.04), transparent 7%, transparent 93%, rgba(10, 10, 10, 0.045)),
+    var(--paper);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  /* A torn edge along the bottom. */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
+}
+.slip.torn-both {
+  padding-top: 38px;
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--z)) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--z)) 51% repeat-x;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--z)) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--z)) 51% repeat-x;
+}
+.s-head { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.s-mark { width: 34px; height: 34px; filter: brightness(0); margin-bottom: 4px; }
+.s-brand { font-size: 15px; font-weight: 600; letter-spacing: 0.22em; padding-left: 0.22em; }
+.s-kind { letter-spacing: 0.14em; padding-left: 0.14em; color: var(--soft); }
+.tear { border: 0; border-top: 1.5px dashed var(--dim); margin: 16px 0; }
+.s-label { font-size: 11.5px; letter-spacing: 0.12em; color: var(--soft); text-transform: uppercase; }
+.s-typed { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-top: 2px; }
+.s-foot { margin-top: 12px; font-size: 11px; letter-spacing: 0.1em; text-align: center; color: var(--soft); text-transform: uppercase; }
+.s-text { font-size: 13px; line-height: 1.6; }
+
+/* Label, a run of dots, value: how every receipt lines its columns up. */
+.leaders { display: grid; gap: 6px; }
+.leaders > div { display: flex; align-items: baseline; }
+.leaders dt {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: baseline;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.leaders dt::after {
+  content: '';
+  flex: 1;
+  min-width: 14px;
+  margin: 0 8px;
+  border-bottom: 1.5px dotted var(--dim);
+  transform: translateY(-3px);
+}
+.leaders dd { flex: 0 1 auto; font-weight: 500; text-align: right; }
+.leaders .lead dd { font-size: 17px; font-weight: 600; line-height: 1.2; }
+
+.receipt { animation: feed 1.4s steps(20, end) 0.25s both; }
+@keyframes feed { from { transform: translateY(-102%); } }
+
+.done { position: relative; display: grid; gap: 0; min-height: 60px; align-content: start; }
+.done b { font-weight: 600; letter-spacing: 0.06em; }
+.done span { color: var(--soft); }
+
+/* The one green thing. A rubber stamp, a little rough, a little unevenly inked. */
+.stamp {
+  position: absolute;
+  right: 2px;
+  top: -8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px 8px 11px;
+  border: 3px solid var(--stamp);
+  border-radius: 9px;
+  outline: 1.5px solid var(--stamp);
+  outline-offset: 3px;
+  color: var(--stamp);
+  font: 600 25px/1 var(--mono);
+  letter-spacing: 0.16em;
+  transform: rotate(-8deg);
+  filter: url(#ink);
+  mix-blend-mode: multiply;
+  animation: thunk 0.28s cubic-bezier(0.3, 1.5, 0.5, 1) 1.8s both;
+}
+.stamp svg { width: 22px; height: 22px; flex: none; }
+.stamp.black {
+  border-color: var(--ink);
+  outline-color: var(--ink);
+  color: var(--ink);
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  padding: 8px 13px;
+  animation: none;
+}
+@keyframes thunk { from { opacity: 0; transform: rotate(-8deg) scale(1.7); } }
+
+.barcode {
+  height: 46px;
+  margin-top: 12px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 19px, var(--paper) 19px 23px),
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 13px);
+}
+.barcode + p { margin-top: 5px; text-align: center; letter-spacing: 0.34em; padding-left: 0.34em; font-size: 12px; }
+
+/* ------------------------------------------------------------ three stubs */
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); filter: var(--lift); }
+.stub {
+  --n: 11px;
+  --tl: 0px; --tr: 0px; --bl: 0px; --br: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 30px clamp(22px, 2.4vw, 34px) 28px;
+  background: var(--paper);
+  /* A half-moon notch at each end of a perforation, cut from both stubs that share it. */
+  -webkit-mask:
+    radial-gradient(circle at 0 0, #0000 0 var(--tl), #000 calc(var(--tl) + 0.6px)),
+    radial-gradient(circle at 100% 0, #0000 0 var(--tr), #000 calc(var(--tr) + 0.6px)),
+    radial-gradient(circle at 0 100%, #0000 0 var(--bl), #000 calc(var(--bl) + 0.6px)),
+    radial-gradient(circle at 100% 100%, #0000 0 var(--br), #000 calc(var(--br) + 0.6px));
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle at 0 0, #0000 0 var(--tl), #000 calc(var(--tl) + 0.6px)),
+    radial-gradient(circle at 100% 0, #0000 0 var(--tr), #000 calc(var(--tr) + 0.6px)),
+    radial-gradient(circle at 0 100%, #0000 0 var(--bl), #000 calc(var(--bl) + 0.6px)),
+    radial-gradient(circle at 100% 100%, #0000 0 var(--br), #000 calc(var(--br) + 0.6px));
+  mask-composite: intersect;
+}
+.stub:nth-child(1) { --tr: var(--n); --br: var(--n); border-radius: 6px 0 0 6px; }
+.stub:nth-child(2) { --tl: var(--n); --tr: var(--n); --bl: var(--n); --br: var(--n); }
+.stub:nth-child(3) { --tl: var(--n); --bl: var(--n); border-radius: 0 6px 6px 0; }
+.stub + .stub::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: calc(var(--n) + 7px);
+  bottom: calc(var(--n) + 7px);
+  border-left: 1.5px dashed var(--dim);
+}
+.stub-top { display: flex; align-items: baseline; justify-content: space-between; }
+.stub-n { font-size: 3.25rem; font-weight: 500; line-height: 0.9; letter-spacing: -0.04em; }
+.stub-l { font: 500 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft); }
+.script {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 196px;
+  margin: 20px 0 24px;
+  padding: 16px 0;
+  border-block: 1.5px dashed var(--dim);
+  font: 400 12.5px/1.5 var(--mono);
+}
+.script p { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 8px; }
+.script .who { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); padding-top: 1px; }
+.script .you { font-weight: 600; }
+.script .msg { white-space: pre-line; }
+.script .keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.script .keys i { font-style: normal; padding: 2px 8px; border: 1px solid var(--ink); border-radius: 3px; }
+.stub h3 { text-wrap: balance; }
+.stub-body { margin-top: 10px; color: var(--muted); font-size: 1rem; }
+.stub-note { margin-top: auto; padding-top: 22px; font: 500 12.5px/1.4 var(--mono); }
+.stub-note::before { content: '* '; }
+
+/* ------------------------------------------------------------ the form */
+.phr-label { font-size: 0.9375rem; font-weight: 520; margin-top: 10px; }
+.phr { display: flex; flex-wrap: wrap; gap: 8px; }
+.phr button {
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid #bdbdb6;
+  border-radius: 999px;
+  background: transparent;
+  font: 400 12.5px/1.3 var(--mono);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.phr button:hover { border-color: var(--ink); }
+.phr button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.form { background: var(--paper); padding: 14px; border-radius: 3px; box-shadow: var(--lift-box); }
+.form-in { border: 1.5px solid var(--ink); }
+.form-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 16px;
+  background: var(--ink);
+  color: #fff;
+  font: 500 11.5px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.form-typed { padding: 18px 18px 14px; border-bottom: 1.5px solid var(--ink); }
+.f-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font: 600 11.5px/1.4 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.f-label span { font-weight: 400; letter-spacing: 0.02em; text-transform: none; color: var(--soft); }
+.f-line {
+  margin-top: 10px;
+  font: 400 clamp(15px, 1.5vw, 19px) / 2.5 var(--mono);
+  color: var(--soft);
+  letter-spacing: -0.01em;
+}
+/* What it picked out of the sentence, named underneath. */
+.f-line b { position: relative; display: inline-block; line-height: 1.25; font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--ink); }
+.f-line b::after {
+  content: attr(data-role);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 5px);
+  font: 400 10px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.form-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.field { padding: 14px 18px 18px; min-width: 0; }
+.field + .field { border-left: 1.5px solid var(--ink); }
+.field.wide { grid-column: 1 / -1; border-left: 0; border-top: 1.5px solid var(--ink); }
+.f-val { margin-top: 8px; font: 500 clamp(21px, 2.3vw, 29px) / 1.15 var(--mono); letter-spacing: -0.02em; }
+.comb { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 10px; border: 1.5px solid var(--ink); }
+.comb i { display: grid; place-items: center; height: clamp(38px, 4.2vw, 50px); font: 500 clamp(17px, 2vw, 24px) / 1 var(--mono); font-style: normal; }
+.comb i + i { border-left: 1.5px solid var(--ink); }
+.form.reprint .f-val, .form.reprint .comb i, .form.reprint .f-line { animation: ink 0.34s steps(9, end) both; }
+@keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* ------------------------------------------------------------ the directory */
+.sheet {
+  position: relative;
+  padding: 40px clamp(24px, 4vw, 52px) 34px 92px;
+  background: var(--paper);
+  border-radius: 3px;
+  box-shadow: var(--lift-box);
+}
+.sheet::before { content: ''; position: absolute; left: 68px; top: 0; bottom: 0; border-left: 1px solid var(--rule); }
+.holes i {
+  position: absolute;
+  left: 25px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: inset 0 2px 3px rgba(10, 10, 10, 0.22);
+}
+.holes i:nth-child(1) { top: 13%; }
+.holes i:nth-child(2) { top: calc(50% - 9px); }
+.holes i:nth-child(3) { bottom: 13%; }
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding-bottom: 12px;
+  border-bottom: 3px double var(--ink);
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sheet-head span + span { font-weight: 400; color: var(--soft); }
+.dir { columns: 4 190px; column-gap: 44px; column-rule: 1px solid var(--rule); margin-top: 18px; font: 400 13.5px/1.4 var(--mono); }
+.dir li { display: flex; align-items: baseline; padding: 6px 0; break-inside: avoid; }
+.dir span { display: flex; flex: 1; align-items: baseline; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+.dir li.short span::after {
+  content: '';
+  flex: 1;
+  min-width: 10px;
+  margin: 0 7px;
+  border-bottom: 1.5px dotted var(--dim);
+  transform: translateY(-3px);
+}
+.dir em { font-style: normal; font-weight: 600; }
+.sheet-foot { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--rule); font: 400 13px/1.5 var(--mono); }
+.sheet-foot b { font-weight: 600; }
+
+/* ------------------------------------------------------------ bill and stock slip */
+.paper-spot { display: grid; justify-items: center; }
+.tilt { width: min(100%, 430px); filter: var(--lift); }
+.tilt.cw { transform: rotate(1.2deg); }
+.tilt.ccw { transform: rotate(-1.1deg); width: min(100%, 372px); }
+.bill .leaders { gap: 9px; }
+.stock-slip { padding-bottom: 96px; }
+.stock-slip .stamp { right: 22px; top: auto; bottom: 30px; transform: rotate(-5deg); }
+
+/* ------------------------------------------------------------ ledger */
+.ledger-sheet { background: var(--paper); border-radius: 3px; box-shadow: var(--lift-box); padding: 10px clamp(16px, 2.6vw, 34px) 14px; }
+.ledger { width: 100%; border-collapse: collapse; text-align: left; }
+.ledger th {
+  padding: 16px 20px 12px;
+  border-bottom: 3px double var(--ink);
+  font: 600 11.5px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ledger td { padding: 24px 20px; vertical-align: top; }
+.ledger tbody tr + tr td { border-top: 1px solid var(--rule); }
+.ledger th + th, .ledger td + td { border-left: 1px solid var(--rule); }
+.ledger th:first-child, .ledger td:first-child { padding-left: 4px; }
+.ledger th:last-child, .ledger td:last-child { padding-right: 4px; text-align: right; }
+.ledger td:nth-child(1) { width: 30%; font-size: 1.25rem; font-weight: 560; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.ledger td:nth-child(2) { color: var(--muted); font-size: 1rem; }
+.ledger td:nth-child(3) { font: 500 13px/1.5 var(--mono); white-space: nowrap; }
+
+/* ------------------------------------------------------------ questions */
+.qa { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.faq details { border-top: 1px solid #c9c9c2; }
+.faq details:last-child { border-bottom: 1px solid #c9c9c2; }
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+  font-weight: 520;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; flex: none; font: 400 24px/1 var(--mono); }
+.faq details[open] summary::after { content: '\2212'; }
+.faq details p { padding: 0 48px 26px 0; max-width: 38em; color: var(--muted); }
+
+/* ------------------------------------------------------------ close and footer */
+.close { display: grid; gap: clamp(22px, 3vw, 36px); justify-items: start; padding-block: clamp(72px, 11vw, 160px); }
+.close h2 { font-size: clamp(2.6rem, 7.2vw, 6.25rem); line-height: 0.96; letter-spacing: -0.045em; max-width: 12ch; }
+.close > p { color: var(--muted); font-size: clamp(1.1rem, 1.5vw, 1.3rem); max-width: 30em; }
+.pill.big { min-height: 62px; padding: 0 34px; font-size: 1.1875rem; }
+.num { font: 500 14px/1 var(--mono); letter-spacing: 0.02em; color: var(--muted); }
+
+.foot { border-top: 1px solid #c9c9c2; }
+.foot-in { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px 48px; padding-block: 40px 28px; }
+.foot .wordmark { margin: 0; }
+.foot-about { display: grid; gap: 14px; justify-items: start; }
+.foot-about p { color: var(--muted); max-width: 30em; font-size: 1rem; }
+.foot-contact { display: grid; gap: 8px; align-content: start; font: 400 13.5px/1.5 var(--mono); }
+.foot-contact div { display: flex; align-items: baseline; }
+.foot-contact dt { display: flex; flex: 1; align-items: baseline; color: var(--soft); text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; white-space: nowrap; }
+.foot-contact dt::after { content: ''; flex: 1; min-width: 14px; margin: 0 8px; border-bottom: 1.5px dotted var(--dim); transform: translateY(-3px); }
+.foot-legal { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid var(--rule); font-size: 0.875rem; color: var(--soft); }
+
+/* ------------------------------------------------------------ smaller screens */
+@media (max-width: 980px) {
+  .nav-links { display: none; }
+}
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .split, .qa { grid-template-columns: minmax(0, 1fr); }
+  .split.flip > .head { order: 0; }
+  .strip { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+  .stub:nth-child(1) { --tr: 0px; --bl: var(--n); border-radius: 6px 6px 0 0; }
+  .stub:nth-child(3) { --bl: 0px; --tr: var(--n); border-radius: 0 0 6px 6px; }
+  .stub + .stub::before {
+    left: calc(var(--n) + 7px);
+    right: calc(var(--n) + 7px);
+    top: -1px;
+    bottom: auto;
+    border-left: 0;
+    border-top: 1.5px dashed var(--dim);
+  }
+  .script { min-height: 0; }
+  /* The ledger keeps its rows and gives up its columns. */
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ledger, .ledger tbody, .ledger tr, .ledger td { display: block; width: auto; }
+  .ledger tr { padding: 22px 0; }
+  .ledger tbody tr + tr { border-top: 1px solid var(--rule); }
+  .ledger tbody td,
+  .ledger tbody td + td,
+  .ledger tbody tr + tr td,
+  .ledger tbody td:first-child,
+  .ledger tbody td:last-child { padding: 0; border: 0; }
+  .ledger tbody td:nth-child(1) { width: auto; }
+  .ledger tbody td:nth-child(2) { margin-top: 8px; }
+  .ledger tbody td:nth-child(3) { margin-top: 12px; text-align: left; white-space: normal; }
+}
+@media (max-width: 640px) {
+  .switch { display: none; }
+  .nav-in { padding-block: 16px; }
+  .printer { width: min(100%, 352px); }
+  .slip { font-size: 12px; padding-inline: 20px; }
+  /* A tilted slip needs room for its corners inside the gutter. */
+  .tilt.cw, .tilt.ccw { width: calc(100% - 16px); max-width: 400px; }
+  .ledger-sheet { padding-inline: 20px; }
+  .stamp { font-size: 22px; }
+  .sheet { padding: 28px 20px 24px; }
+  .sheet::before, .holes { display: none; }
+  .dir { columns: 2 130px; column-gap: 22px; font-size: 12px; }
+  .form { padding: 8px; }
+  .form-typed, .field { padding-inline: 12px; }
+  .form-fields { grid-template-columns: minmax(0, 1fr); }
+  .field + .field { border-left: 0; border-top: 1.5px solid var(--ink); }
+  .faq details p { padding-right: 0; }
+  .foot-in { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt, .stamp, .form.reprint .f-val, .form.reprint .comb i, .form.reprint .f-line { animation: none; }
+  .pill { transition: none; }
+}
+</style>
+</head>
+<body id="top">
+
+<!-- Roughens the stamp's edges and knocks specks out of its ink. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="ink" x="-12%" y="-30%" width="124%" height="160%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05 0.07" numOctaves="2" seed="4" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.6" result="rough"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="11" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.2 0 0 0 2.45" result="worn"/>
+    <feComposite in="rough" in2="worn" operator="in"/>
+  </filter>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="wordmark" href="#top" aria-label="3rike Pay, home">
+      <img src="assets/3rike-logo.png" alt="" width="556" height="164">
+      <span>Pay</span>
+    </a>
+    <nav class="nav-links" aria-label="On this page">
+      <a href="#how">How it works</a>
+      <a href="#safety">Safety</a>
+      <a href="#questions">Questions</a>
+    </nav>
+    <div class="switch" role="group" aria-label="Who it is for">
+      <a href="#top" aria-current="page">Personal</a>
+      <a href="#business">Business</a>
+    </div>
+    <a class="pill small" href="https://wa.me/2348109379285?text=Hi" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Your bank is a WhatsApp message.</h1>
+      <p class="lede">Send money to any Nigerian bank by typing it the way you&rsquo;d say it. No app to download, no forms, no new password to forget.</p>
+      <div class="actions">
+        <a class="pill" href="https://wa.me/2348109379285?text=Hi" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg>
+          Chat on WhatsApp
+        </a>
+        <a class="text-link" href="#how">See how it works</a>
+      </div>
+      <p class="fine">Transfers from ₦100 to ₦1,000,000, to every bank on the NIP network.</p>
+    </div>
+
+    <div class="printer">
+      <div class="slot" aria-hidden="true"></div>
+      <div class="feed">
+        <div class="hang">
+          <article class="slip receipt" aria-label="A sample transfer receipt">
+            <header class="s-head">
+              <img class="s-mark" src="assets/mark.png" alt="" width="256" height="256">
+              <p class="s-brand">3RIKE PAY</p>
+              <p class="s-kind">TRANSFER RECEIPT</p>
+            </header>
+            <hr class="tear">
+            <p class="s-label">You typed</p>
+            <p class="s-typed">Send 5k to 1234567890 GTBank</p>
+            <hr class="tear">
+            <dl class="leaders">
+              <div class="lead"><dt>Amount</dt><dd>₦5,000.00</dd></div>
+              <div><dt>To</dt><dd>ADAEZE OKONKWO</dd></div>
+              <div><dt>Bank</dt><dd>GTBank · 1234567890</dd></div>
+              <div><dt>Reference</dt><dd>TRF-8C41E2</dd></div>
+              <div><dt>3rike fee</dt><dd>₦0.00</dd></div>
+            </dl>
+            <hr class="tear">
+            <div class="done">
+              <b>TRANSFER COMPLETE</b>
+              <span>9:42</span>
+              <div class="stamp" role="img" aria-label="Stamped: sent">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.5"/></svg>
+                SENT
+              </div>
+            </div>
+            <div class="barcode" aria-hidden="true"></div>
+            <p aria-hidden="true">TRF-8C41E2</p>
+            <p class="s-foot">Every transfer gets a reference</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="how" aria-labelledby="how-title">
+    <div class="head above">
+      <h2 id="how-title">Three messages, start to finish.</h2>
+      <p>This is the wording the bot sends today, in the order it sends it.</p>
+    </div>
+    <ol class="strip">
+      <li class="stub">
+        <p class="stub-top"><span class="stub-n">1</span><span class="stub-l">Talk</span></p>
+        <div class="script">
+          <p><span class="who">You</span><span class="msg you">Hi</span></p>
+          <p><span class="who">3rike</span><span class="msg">What would you like to do?</span></p>
+          <p><span class="who">You</span><span class="msg you">Send 5k to 1234567890 GTBank</span></p>
+        </div>
+        <h3>Say it how you&rsquo;d say it</h3>
+        <p class="stub-body">No amount field, no bank dropdown. One sentence is the whole form.</p>
+        <p class="stub-note">One line, any Nigerian bank</p>
+      </li>
+      <li class="stub">
+        <p class="stub-top"><span class="stub-n">2</span><span class="stub-l">Confirm</span></p>
+        <div class="script">
+          <p><span class="who">3rike</span><span class="msg">Confirm transfer:
+
+Amount: ₦5,000.00
+Recipient: ADAEZE OKONKWO
+Bank: GTBank<span class="keys"><i>Yes, send it</i><i>No, cancel</i></span></span></p>
+        </div>
+        <h3>See the name before you send</h3>
+        <p class="stub-body">3rike Pay resolves the account and shows you who you&rsquo;re about to pay.</p>
+        <p class="stub-note">Nothing moves until you tap</p>
+      </li>
+      <li class="stub">
+        <p class="stub-top"><span class="stub-n">3</span><span class="stub-l">Done</span></p>
+        <div class="script">
+          <p><span class="who">3rike</span><span class="msg">Transfer of ₦5,000.00 to ADAEZE OKONKWO initiated!</span></p>
+          <p><span class="who">3rike</span><span class="msg">Transfer complete
+Amount: ₦5,000.00
+Reference: TRF-8C41E2</span></p>
+        </div>
+        <h3>A receipt, not a spinner</h3>
+        <p class="stub-body">The money moves on the NIP rails and the reference lands in the thread.</p>
+        <p class="stub-note">Every transfer gets a reference</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block wrap split" aria-labelledby="form-title">
+    <div class="head">
+      <h2 id="form-title">One sentence is the whole form.</h2>
+      <p>No amount field, no bank dropdown, no account-number box. Change the wording as much as you like. The three things 3rike Pay needs come out the same every time.</p>
+      <p class="phr-label" id="phr-label">Try another wording</p>
+      <div class="phr" role="group" aria-labelledby="phr-label">
+        <button type="button" aria-pressed="true">Send 5k to 1234567890 GTBank</button>
+        <button type="button" aria-pressed="false">send 5000 to 1234567890 gtb</button>
+        <button type="button" aria-pressed="false">transfer five thousand to 1234567890 guaranty trust</button>
+        <button type="button" aria-pressed="false">1234567890 opay 5k</button>
+        <button type="button" aria-pressed="false">pay 5k to 1234567890 moniepoint</button>
+        <button type="button" aria-pressed="false">send ₦5,000 to 1234567890 zenith</button>
+      </div>
+    </div>
+
+    <div class="form" id="form">
+      <div class="form-in">
+        <p class="form-title"><span>Transfer</span><span>Filled in by 3rike Pay</span></p>
+        <div class="form-typed">
+          <p class="f-label">You type</p>
+          <p class="f-line" id="typed" aria-live="polite">Send <b data-role="amount">5k</b> to <b data-role="account">1234567890</b> <b data-role="bank">GTBank</b></p>
+        </div>
+        <div class="form-fields" aria-live="polite">
+          <div class="field">
+            <p class="f-label">Amount <span>digits, k, or words</span></p>
+            <p class="f-val" id="o-amount">₦5,000.00</p>
+          </div>
+          <div class="field">
+            <p class="f-label">Bank <span>nickname or full name</span></p>
+            <p class="f-val" id="o-bank">GTBank</p>
+          </div>
+          <div class="field wide">
+            <p class="f-label">Account <span>any 10-digit number</span></p>
+            <p class="comb" id="o-account" role="img" aria-label="1234567890"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>0</i></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" aria-labelledby="banks-title">
+    <div class="head above">
+      <h2 id="banks-title">Every bank on the NIP network.</h2>
+      <p>Commercial banks, microfinance banks and wallets like Opay, PalmPay and Moniepoint. These are the names people recognise, and every other institution on the network is reachable too.</p>
+    </div>
+    <div class="sheet">
+      <div class="holes" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p class="sheet-head"><span>Banks you can send to</span><span>Listed as you&rsquo;d type them</span></p>
+      <ul class="dir">
+        <li class="short"><span>GTBank</span><em>gtb</em></li>
+        <li><span>Access Bank</span></li>
+        <li class="short"><span>Zenith Bank</span><em>zenith</em></li>
+        <li><span>First Bank</span></li>
+        <li><span>UBA</span></li>
+        <li class="short"><span>Opay</span><em>opay</em></li>
+        <li><span>PalmPay</span></li>
+        <li><span>Kuda</span></li>
+        <li><span>Moniepoint</span></li>
+        <li><span>Fidelity Bank</span></li>
+        <li><span>Union Bank</span></li>
+        <li><span>Sterling Bank</span></li>
+        <li><span>Wema Bank</span></li>
+        <li><span>Ecobank</span></li>
+        <li><span>Stanbic IBTC</span></li>
+        <li><span>Polaris Bank</span></li>
+        <li><span>Providus Bank</span></li>
+        <li><span>Keystone Bank</span></li>
+        <li><span>Heritage Bank</span></li>
+        <li><span>Unity Bank</span></li>
+        <li><span>Safe Haven MFB</span></li>
+        <li><span>Diamond Bank</span></li>
+      </ul>
+      <p class="sheet-foot">Short names work too. Type <b>gtb</b>, <b>zenith</b> or <b>opay</b>.</p>
+    </div>
+  </section>
+
+  <section class="block wrap split flip" aria-labelledby="cost-title">
+    <div class="head">
+      <h2 id="cost-title">What it costs.</h2>
+      <p>There is no 3rike fee on a personal transfer. Transfers carry the standard processing charge from our payment partner, and it is shown on the receipt.</p>
+    </div>
+    <div class="paper-spot">
+      <div class="tilt cw">
+        <article class="slip torn-both bill" aria-label="An itemised bill for a transfer">
+          <header class="s-head">
+            <p class="s-brand">3RIKE PAY</p>
+            <p class="s-kind">WHAT A TRANSFER COSTS</p>
+          </header>
+          <hr class="tear">
+          <dl class="leaders">
+            <div class="lead"><dt>3rike fee, personal transfer</dt><dd>₦0.00</dd></div>
+            <div><dt>Processing charge</dt><dd>shown on your receipt</dd></div>
+          </dl>
+          <hr class="tear">
+          <dl class="leaders">
+            <div><dt>Smallest transfer</dt><dd>₦100.00</dd></div>
+            <div><dt>Largest transfer</dt><dd>₦1,000,000.00</dd></div>
+          </dl>
+          <p class="s-foot">The processing charge comes from our payment partner</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="safety" aria-labelledby="safety-title">
+    <div class="head above">
+      <h2 id="safety-title">Boring where it counts.</h2>
+      <p>A chat interface should not mean a casual one. Four things stand between a stranger and your money, and each one is a named mechanism.</p>
+    </div>
+    <div class="ledger-sheet">
+      <table class="ledger">
+        <thead>
+          <tr><th scope="col">What protects you</th><th scope="col">How</th><th scope="col">Mechanism</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Identity is verified before money moves</td>
+            <td>Every account starts with an 11-digit NIN or BVN check and a one-time code sent to the phone number registered against that ID.</td>
+            <td>NIN / BVN + OTP</td>
+          </tr>
+          <tr>
+            <td>Your ID never travels in a chat message</td>
+            <td>Verification happens inside an encrypted WhatsApp Flow, a sealed form rather than a message in the thread anyone could scroll back to.</td>
+            <td>WhatsApp Flow</td>
+          </tr>
+          <tr>
+            <td>Your PIN is hashed, never stored</td>
+            <td>PINs are hashed with bcrypt before they touch the database. Nobody at 3rike can read yours back, support and engineers included.</td>
+            <td>bcrypt · cost 10</td>
+          </tr>
+          <tr>
+            <td>Attempts are rate limited</td>
+            <td>PIN entry and every sensitive endpoint sit behind per-device limits, so a stolen phone number cannot be brute-forced.</td>
+            <td>60 attempts / 15 min</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block wrap split" aria-labelledby="stocks-title">
+    <div class="head">
+      <h2 id="stocks-title">Invest in stocks, still in WhatsApp.</h2>
+      <p>Buy shares of companies you know with your naira balance. You see the exact cost first, and nothing is charged until you say yes.</p>
+    </div>
+    <div class="paper-spot">
+      <div class="tilt ccw">
+        <article class="slip stock-slip" aria-label="Stocks, coming soon">
+          <header class="s-head">
+            <p class="s-brand">3RIKE PAY</p>
+            <p class="s-kind">STOCKS</p>
+          </header>
+          <hr class="tear">
+          <p class="s-label">You type</p>
+          <p class="s-typed">buy 6000 of tesla</p>
+          <hr class="tear">
+          <p class="s-text">Ask about any stock and get its price, how it moved today and over the month, and a chart, right in the chat. Then buy with one message.</p>
+          <hr class="tear">
+          <p class="s-text">Tokenized stocks: a digital certificate that tracks the share, not the share itself. General information, not financial advice.</p>
+          <div class="stamp black" role="img" aria-label="Stamped: coming soon">COMING SOON</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap qa" id="questions" aria-labelledby="q-title">
+    <div class="head">
+      <h2 id="q-title">Questions.</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Do I need to download anything?</summary>
+        <p>No. 3rike Pay runs entirely inside WhatsApp. If you have WhatsApp, you already have everything you need.</p>
+      </details>
+      <details>
+        <summary>How do I get an account?</summary>
+        <p>Message the number and verify your identity with your NIN or BVN. It takes under two minutes, and a Nigerian bank account number is issued to you in the chat.</p>
+      </details>
+      <details>
+        <summary>How much can I send?</summary>
+        <p>Between ₦100 and ₦1,000,000 per transfer.</p>
+      </details>
+      <details>
+        <summary>What happens if I lose my phone?</summary>
+        <p>Nothing moves without your PIN, and your PIN is hashed so it cannot be read out of our database. Contact support and we will lock the account.</p>
+      </details>
+      <details id="business">
+        <summary>Can I bill my customers with this?</summary>
+        <p>Invoicing is live for merchants in Rwanda, who collect over mobile money in RWF. Sending money, on this page, runs on Nigeria&rsquo;s NIP network.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="close wrap" aria-labelledby="close-title">
+    <h2 id="close-title">Your bank is one message away.</h2>
+    <p>Say hi and 3rike Pay will walk you through it. Two minutes to an account, and then you never open a banking app again.</p>
+    <div class="actions">
+      <a class="pill big" href="https://wa.me/2348109379285?text=Hi" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5z"/></svg>
+        Chat on WhatsApp
+      </a>
+      <span class="num">+234 810 937 9285</span>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-about">
+      <a class="wordmark" href="#top" aria-label="3rike Pay, back to top">
+        <img src="assets/3rike-logo.png" alt="" width="556" height="164">
+        <span>Pay</span>
+      </a>
+      <p>Money that moves from inside the conversation you were already having. Built for Nigeria and Rwanda, on WhatsApp.</p>
+    </div>
+    <dl class="foot-contact">
+      <div><dt>WhatsApp</dt><dd>+234 810 937 9285</dd></div>
+      <div><dt>Support</dt><dd>support@3rike.xyz</dd></div>
+      <div><dt>X</dt><dd>@3rike_</dd></div>
+    </dl>
+    <p class="foot-legal">© 2026 3rike. Transfers are processed by licensed partner institutions.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // The six wordings from the product, each split into what 3rike Pay picks out of it.
+  var WORDINGS = [
+    { parts: [['Send '], ['5k', 'amount'], [' to '], ['1234567890', 'account'], [' '], ['GTBank', 'bank']], bank: 'GTBank' },
+    { parts: [['send '], ['5000', 'amount'], [' to '], ['1234567890', 'account'], [' '], ['gtb', 'bank']], bank: 'GTBank' },
+    { parts: [['transfer '], ['five thousand', 'amount'], [' to '], ['1234567890', 'account'], [' '], ['guaranty trust', 'bank']], bank: 'GTBank' },
+    { parts: [['1234567890', 'account'], [' '], ['opay', 'bank'], [' '], ['5k', 'amount']], bank: 'Opay' },
+    { parts: [['pay '], ['5k', 'amount'], [' to '], ['1234567890', 'account'], [' '], ['moniepoint', 'bank']], bank: 'Moniepoint' },
+    { parts: [['send '], ['₦5,000', 'amount'], [' to '], ['1234567890', 'account'], [' '], ['zenith', 'bank']], bank: 'Zenith Bank' }
+  ];
+  var form = document.getElementById('form');
+  var typed = document.getElementById('typed');
+  var bank = document.getElementById('o-bank');
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.phr button'));
+
+  function show(index) {
+    var wording = WORDINGS[index];
+    typed.textContent = '';
+    wording.parts.forEach(function (part) {
+      if (part[1]) {
+        var mark = document.createElement('b');
+        mark.dataset.role = part[1];
+        mark.textContent = part[0];
+        typed.appendChild(mark);
+      } else {
+        typed.appendChild(document.createTextNode(part[0]));
+      }
+    });
+    bank.textContent = wording.bank;
+    buttons.forEach(function (button, i) {
+      button.setAttribute('aria-pressed', i === index ? 'true' : 'false');
+    });
+    // Print the form again.
+    form.classList.remove('reprint');
+    void form.offsetWidth;
+    form.classList.add('reprint');
+  }
+  buttons.forEach(function (button, i) {
+    button.addEventListener('click', function () { show(i); });
+  });
+
+  // A link that points at a question opens it.
+  function openTarget(id) {
+    var target = id && document.getElementById(id);
+    if (target && target.tagName === 'DETAILS') target.open = true;
+  }
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest && event.target.closest('a[href^="#"]');
+    if (link) openTarget(link.getAttribute('href').slice(1));
+  });
+  window.addEventListener('hashchange', function () { openTarget(location.hash.slice(1)); });
+  openTarget(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

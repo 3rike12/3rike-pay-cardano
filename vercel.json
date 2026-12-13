@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix web ci",
+  "buildCommand": "npm --prefix web run build && node scripts/vercel-build.js",
+  "outputDirectory": "web/dist",
+  "rewrites": [
+    { "source": "/pay", "destination": "/pay-home.html" },
+    { "source": "/pay/favicon.png", "destination": "/mark.png" },
+    { "source": "/pay/:ref", "destination": "/pay.html" },
+    { "source": "/verify/:token", "destination": "/verify.html" },
+    { "source": "/((?!assets/|.*\\.[a-zA-Z0-9]+$).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    { "source": "/config.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

@@ -1,0 +1,335 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ *
+ * Tokens
+ *
+ * Lifted from the 3rike brand repo (github.com/3rike12/3rike-Mobility_)
+ * rather than invented here. The greens are the exact hexes that file
+ * uses, ranked by how often it uses them: #01C259 is the brand's primary
+ * by a wide margin, #829E04 is the olive the logo is drawn in, #E2F490
+ * the lime it highlights with, #F5F5F0 the paper it sits on.
+ *
+ * Contrast is the reason labels on green are ink rather than white:
+ * #01C259 against white is 2.4:1 and fails, against #1A1A1A it is 7.3:1.
+ * Keeping the brand colour and inverting the label beats dulling the brand.
+ * ------------------------------------------------------------------ */
+@theme {
+  /* Grounds */
+  --color-paper: #f5f5f0;
+  --color-paper-pure: #fbfbf8;
+  --color-night: #0b1a11;
+  --color-night-soft: #11271a;
+  --color-night-deep: #060f0a;
+
+  /* Ink */
+  --color-ink: #1a1a1a;
+  --color-ink-700: #4f534e;
+  --color-grey: #909090;
+
+  /* Brand green — the primary */
+  --color-green: #01c259;
+  --color-green-hover: #00a049;
+  --color-green-mid: #019f4a;
+  --color-green-deep: #046c38;
+  --color-green-ink: #03351d;
+
+  /* Green washes */
+  --color-mint: #e9f8ee;
+  --color-mint-soft: #f2fbf5;
+  --color-mint-mid: #d8f1e0;
+
+  /* Olive + lime — the logo's own colours */
+  --color-olive: #829e04;
+  --color-olive-deep: #6f8703;
+  --color-lime: #e2f490;
+  --color-lime-pale: #f3ffbc;
+
+  /* One warm note, for fees and figures */
+  --color-amber: #ee9c2e;
+
+  /* WhatsApp's own chrome, dark and light. Not ours to restyle — these are
+     its hexes, so a thread on this page looks like a thread on the phone. */
+  --color-wa-bg: #0b141a;
+  --color-wa-in: #1f2c34;
+  --color-wa-out: #005c4b;
+  --color-wa-head: #202c33;
+  --color-wa-text: #e9edef;
+  --color-wa-dim: #8696a0;
+  --color-wa-link: #53bdeb;
+  --color-wa-tick: #53bdeb;
+  --color-wa-lite-bg: #efe7de;
+  --color-wa-lite-head: #f0f2f5;
+  --color-wa-lite-in: #ffffff;
+  --color-wa-lite-out: #d9fdd3;
+  --color-wa-lite-text: #111b21;
+  --color-wa-lite-dim: #4a5b5f;
+
+  /* Hairlines */
+  --color-rule: #e0e0d8;
+  --color-rule-dark: #1e3326;
+
+  /* Type. Both families come from the brand repo's own font link. */
+  --font-display: "Hepta Slab", ui-serif, Georgia, serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-chat:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion. One curve for the whole site. */
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ------------------------------------------------------------------ *
+ * Utilities
+ * ------------------------------------------------------------------ */
+
+@utility shell {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 768px) {
+  .shell {
+    padding-inline: 2rem;
+  }
+}
+
+/* Display sizes. Hepta Slab at weight 800 is the brand's loud voice. */
+@utility display-hero {
+  font-size: clamp(2.65rem, 6.2vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+@utility display-section {
+  font-size: clamp(2rem, 3.9vw, 3.1rem);
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+@utility display-small {
+  font-size: clamp(1.375rem, 2.1vw, 1.75rem);
+  line-height: 1.14;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+
+/* The highlighted phrase in a headline. Brand green on light grounds,
+   lime on dark, and the family never changes — a third typeface for one
+   word is how a page starts to look assembled rather than designed. */
+@utility accent {
+  color: var(--color-green-deep);
+}
+.on-night .accent {
+  color: var(--color-lime);
+}
+
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* WhatsApp's bubble geometry. */
+@utility bubble-in {
+  border-radius: 14px 14px 14px 4px;
+}
+@utility bubble-out {
+  border-radius: 14px 14px 4px 14px;
+}
+
+/* A card that rises slightly on hover. Used where a whole tile is a target. */
+@utility lift {
+  transition:
+    transform 0.4s var(--ease-brand),
+    box-shadow 0.4s var(--ease-brand),
+    border-color 0.3s var(--ease-brand);
+}
+.lift:hover {
+  transform: translateY(-3px);
+}
+
+/* The one shadow on the site, in three depths, tinted green rather than
+   grey so it sits inside the palette instead of on top of it. */
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px rgba(6, 15, 10, 0.04),
+    0 8px 24px -12px rgba(6, 15, 10, 0.12);
+}
+@utility shadow-float {
+  box-shadow:
+    0 2px 4px rgba(6, 15, 10, 0.05),
+    0 18px 44px -18px rgba(6, 15, 10, 0.22);
+}
+@utility shadow-stage {
+  box-shadow:
+    0 2px 4px rgba(6, 15, 10, 0.06),
+    0 28px 64px -20px rgba(6, 15, 10, 0.4),
+    0 72px 140px -50px rgba(6, 15, 10, 0.35);
+}
+
+/* Faint dotted ground, for the sections that need texture without pattern. */
+@utility dotfield {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--color-ink) 12%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 26px 26px;
+}
+
+/* The wallpaper behind a light-theme thread. Our own doodles, not
+   WhatsApp's artwork — a flat beige panel reads as an empty box, and the
+   texture is what makes it read as a phone screen instead. Kept faint
+   enough that it never competes with the bubbles sitting on it. */
+@utility wa-paper {
+  background-color: var(--color-wa-lite-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%23111b21' stroke-opacity='.034' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 14h30v20H30l-6 6v-6h-10z'/%3E %3Ccircle cx='74' cy='26' r='10'/%3E%3Cpath d='M74 19v14M70 23h8M70 29h8'/%3E %3Ccircle cx='124' cy='25' r='11'/%3E%3Cpath d='M119 25l4 4 7-8'/%3E %3Cpath d='M164 16l14 10-14 10'/%3E %3Cpath d='M12 72c6-9 13 9 19 0s13 9 19 0'/%3E %3Crect x='72' y='60' width='36' height='22' rx='3'/%3E%3Ccircle cx='90' cy='71' r='5'/%3E %3Cpath d='M122 76l24-10-9 24-4-9z'/%3E %3Crect x='166' y='56' width='20' height='30' rx='4'/%3E%3Cpath d='M172 80h8'/%3E %3Cpath d='M12 112l5 5 9-11M22 112l5 5 9-11'/%3E %3Cpath d='M56 100h34v22H74l-6 6v-6H56z'/%3E %3Cpath d='M126 102l3.6 7.3 8 1.2-5.8 5.6 1.4 8-7.2-3.8-7.2 3.8 1.4-8-5.8-5.6 8-1.2z'/%3E %3Crect x='162' y='110' width='20' height='15' rx='2.5'/%3E%3Cpath d='M166 110v-4a6 6 0 0112 0v4'/%3E %3Cpath d='M12 160c6 9 13-9 19 0s13-9 19 0'/%3E %3Ccircle cx='74' cy='162' r='11'/%3E %3Cpath d='M112 150v22M126 150v22M106 157h26M106 165h26M110 150l20 22'/%3E %3Ccircle cx='170' cy='162' r='12'/%3E%3Cpath d='M170 155v8l5 3'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 148px 148px;
+}
+
+/* ------------------------------------------------------------------ *
+ * Keyframes
+ * ------------------------------------------------------------------ */
+
+@keyframes bubble-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-bubble-rise {
+  animation: bubble-rise 0.34s var(--ease-brand) both;
+}
+
+@keyframes dot-bounce {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes marquee-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-tick-in {
+  animation: tick-in 0.3s var(--ease-brand) both;
+}
+
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes drift-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Base
+ * ------------------------------------------------------------------ */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--color-lime);
+    color: var(--color-green-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-green-deep);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .on-night :focus-visible {
+    outline-color: var(--color-lime);
+  }
+
+  /* Anything that reacts to a click should say so. */
+  button:not(:disabled),
+  summary,
+  [role="tab"],
+  [role="button"],
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

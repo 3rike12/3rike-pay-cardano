@@ -1,0 +1,22 @@
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	handle {
+		reverse_proxy app:3000
+	}
+}
+
+# The admin service, on its own address. Answers 502 until the `admin` profile is running.
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Robots-Tag "noindex, nofollow"
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	handle {
+		reverse_proxy admin:4000
+	}
+}

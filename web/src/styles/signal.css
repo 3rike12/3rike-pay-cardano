@@ -1,0 +1,1397 @@
+/* Signal: the home page.
+   Warm black, bone type in Geist with one phrase per headline spoken in an italic serif,
+   and a lamp-yellow board that carries the money. Green is the tick and the presence dot only.
+   Everything is scoped under .sg so the rest of the site is untouched. */
+
+.sg {
+  --bg: #0b0b0a;
+  --panel: #121211;
+  --raised: #1b1b19;
+  --ink: #edebe4;
+  --muted: #a5a39b;
+  --faint: #7c7a73;
+  --line: rgba(237, 235, 228, 0.1);
+  --line-2: rgba(237, 235, 228, 0.2);
+  --lamp: #ffc62b;
+  --go: #01c259;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --pad: clamp(18px, 4vw, 40px);
+  --wrap: 1320px;
+  --board-h: clamp(150px, min(34svh, 27vw), 380px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  color-scheme: dark;
+}
+.sg *,
+.sg *::before,
+.sg *::after {
+  box-sizing: border-box;
+}
+.sg :focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.sg ::selection {
+  background: var(--lamp);
+  color: #0b0b0a;
+}
+
+/* ------------------------------------------------------------------ type */
+.sg h1,
+.sg h2 {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 430;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.sg h2 {
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+}
+.sg .sg-display {
+  font-size: clamp(2.6rem, min(6.4vw, 11svh), 5.6rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+/* The serif is the voice of what you say. */
+.sg h1 em,
+.sg h2 em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.sg h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+/* :where keeps this reset weaker than any single class below it. */
+.sg :where(p, ul, ol, dl, dd) {
+  margin: 0;
+}
+.sg code,
+.sg .sg-mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  letter-spacing: -0.01em;
+}
+.sg .sg-lede {
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+  max-width: 40ch;
+}
+.sg-wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+/* ------------------------------------------------------------------ buttons */
+.sg .sg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #0b0b0a;
+  font-size: 0.9375rem;
+  font-weight: 520;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s var(--ease);
+}
+.sg .sg-btn:hover {
+  background: #fff;
+}
+.sg .sg-btn:active {
+  transform: scale(0.985);
+}
+.sg .sg-btn.sg-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+.sg .sg-btn.sg-ghost:hover {
+  border-color: var(--ink);
+  background: rgba(237, 235, 228, 0.06);
+}
+.sg .sg-btn.sg-big {
+  min-height: 58px;
+  padding: 0 30px;
+  font-size: 1.0625rem;
+}
+.sg .sg-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ nav */
+.sg-top {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  background: linear-gradient(var(--bg) 40%, transparent);
+  pointer-events: none;
+}
+.sg-top .sg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 76px;
+}
+.sg-top .sg-wrap > * {
+  pointer-events: auto;
+}
+.sg-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.sg-wordmark img {
+  display: block;
+  height: 20px;
+  width: auto;
+  max-width: none;
+  filter: brightness(0) invert(0.93);
+}
+.sg-wordmark b {
+  font-weight: 560;
+  font-size: 1.1875rem;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.sg-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 26px);
+}
+.sg-links a.sg-plain {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 450;
+}
+.sg-links a.sg-plain:hover,
+.sg-links a.sg-plain[aria-current] {
+  color: var(--ink);
+}
+.sg-switch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.sg-switch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  color: var(--faint);
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.sg-switch a:hover {
+  color: var(--ink);
+}
+/* The side you are on: a lifted pill, a full-strength label and one lamp. */
+.sg-switch a[aria-current] {
+  background: rgba(237, 235, 228, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(237, 235, 228, 0.2);
+  color: var(--ink);
+  font-weight: 560;
+}
+.sg-switch a[aria-current]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 8px rgba(255, 198, 43, 0.7);
+}
+.sg-top .sg-btn {
+  min-height: 42px;
+  padding: 0 16px;
+}
+.sg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--go);
+  flex: none;
+}
+.sg-menu {
+  display: none;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.875rem var(--sans);
+  cursor: pointer;
+}
+.sg-top[data-open] {
+  background: var(--bg);
+}
+/* The same links, as a sheet, when the bar has no room for them. */
+.sg-sheet {
+  pointer-events: auto;
+  display: grid;
+  padding: 4px var(--pad) 28px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.sg-sheet a.sg-plain {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 1.5rem;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+}
+.sg-sheet .sg-switch {
+  justify-self: start;
+  margin-top: 18px;
+}
+.sg-sheet .sg-btn {
+  justify-self: start;
+  margin-top: 14px;
+}
+@media (max-width: 1180px) {
+  .sg-links a.sg-plain {
+    display: none;
+  }
+  .sg-menu {
+    display: inline-flex;
+  }
+}
+@media (max-width: 700px) {
+  .sg-links .sg-switch {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  /* On a small phone the bar keeps the logo and the menu; the chat button moves into the sheet. */
+  .sg-links .sg-btn {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ hero */
+.sg-track {
+  position: relative;
+  height: 320vh;
+}
+.sg-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 55% at 50% 118%, rgba(255, 198, 43, 0.08), transparent 62%),
+    var(--bg);
+}
+/* The words sit in the middle of whatever room is left above the board. */
+.sg-beats {
+  position: absolute;
+  inset: 76px 0 calc(var(--board-h) + 46px) 0;
+  display: grid;
+  place-items: center;
+}
+.sg-beat {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 3svh, 32px);
+  width: min(100%, 1100px);
+  padding: 0 var(--pad);
+  text-align: center;
+  opacity: calc(var(--in, 0) * (1 - var(--out, 0)));
+  transform: translateY(calc((1 - var(--in, 0)) * 40px - var(--out, 0) * 70px)) scale(calc(1 + var(--out, 0) * 0.09));
+  filter: blur(calc(var(--out, 0) * 14px));
+  pointer-events: none;
+}
+.sg-beat[data-live] {
+  pointer-events: auto;
+}
+.sg-beat p {
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.45vw, 1.25rem);
+  line-height: 1.5;
+  max-width: 44ch;
+}
+.sg-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(2px, 0.8svh, 8px);
+}
+.sg-hint {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+@media (max-height: 780px) {
+  .sg-hint {
+    display: none;
+  }
+}
+
+.sg-readout {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--board-h) + 12px);
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--wrap);
+  height: 22px;
+}
+.sg-readout span {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.sg-readout b {
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sg-readout i {
+  font-style: normal;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-stage[data-state="0"] .sg-readout [data-s="0"],
+.sg-stage[data-state="1"] .sg-readout [data-s="1"],
+.sg-stage[data-state="2"] .sg-readout [data-s="2"] {
+  opacity: 1;
+}
+
+.sg canvas.sg-board {
+  display: block;
+  width: 100%;
+  max-width: none;
+  filter: drop-shadow(0 0 6px rgba(255, 198, 43, 0.3));
+}
+.sg-stage canvas.sg-board {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--board-h);
+  border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ acts */
+.sg-act {
+  padding: clamp(96px, 13vw, 176px) 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 40px;
+}
+.sg-head {
+  display: grid;
+  gap: 26px;
+}
+.sg-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .sg-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the sentence, read */
+.sg-says {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.sg-says button {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding: 9px 14px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.sg-says button:hover {
+  color: var(--ink);
+}
+.sg-says button[aria-pressed="true"] {
+  color: #0b0b0a;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.sg-ticket {
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.sg-typed {
+  padding: clamp(22px, 3vw, 36px);
+  font-family: var(--mono);
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+  min-height: 4.6em;
+  white-space: pre-wrap;
+}
+.sg-typed .sg-tok {
+  border-bottom: 2px solid var(--lamp);
+  padding-bottom: 1px;
+}
+.sg-parsed > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 18px clamp(22px, 3vw, 36px);
+  border-bottom: 1px solid var(--line);
+}
+.sg-parsed dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.sg-parsed dd {
+  font-size: 1.25rem;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+.sg-parsed small {
+  font-size: 0.8125rem;
+  color: var(--faint);
+  text-align: right;
+}
+.sg-foot {
+  padding: 16px clamp(22px, 3vw, 36px);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .sg-parsed > div {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+  .sg-parsed small {
+    display: none;
+  }
+}
+
+/* three stops on one line */
+.sg-route {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(48px, 7vw, 88px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: relative;
+}
+.sg-route::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 15px;
+  height: 1px;
+  background: var(--line-2);
+}
+.sg-route::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 10px rgba(255, 198, 43, 0.7);
+  left: calc(var(--p, 1) * 100%);
+  transform: translateX(-50%);
+}
+.sg-route li {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding-right: clamp(16px, 2.6vw, 40px);
+}
+.sg-stop {
+  position: relative;
+  z-index: 1;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.sg-route h3 {
+  margin-top: 8px;
+  font-size: 1.75rem;
+}
+.sg-what {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  max-width: 34ch;
+}
+.sg-msg {
+  border-radius: 14px;
+  padding: 13px 15px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  max-width: 24rem;
+  justify-self: start;
+}
+.sg-msg.sg-you {
+  background: var(--ink);
+  color: #0b0b0a;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+.sg-msg.sg-bot {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.sg-msg dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+.sg-msg dt {
+  color: var(--muted);
+}
+.sg-msg dd {
+  text-align: right;
+  font-weight: 520;
+}
+.sg-choices {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.sg-choices span {
+  flex: 1;
+  text-align: center;
+  padding: 7px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.sg-note {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+@media (max-width: 900px) {
+  .sg-route {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .sg-route::before {
+    left: 15px;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    height: auto;
+  }
+  .sg-route::after {
+    display: none;
+  }
+  .sg-route li {
+    padding: 0 0 0 52px;
+    position: relative;
+  }
+  .sg-stop {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .sg-route h3 {
+    margin-top: 2px;
+  }
+}
+
+/* banks */
+.sg canvas.sg-ticker {
+  height: clamp(84px, 8.2vw, 126px);
+  margin: clamp(40px, 6vw, 72px) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.sg-banks {
+  list-style: none;
+  padding: 0;
+  columns: 4 11rem;
+  column-gap: clamp(20px, 4vw, 56px);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.sg-banks li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+/* more than sending money: a board of lines */
+.sg-lines {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(48px, 7vw, 88px);
+  border-top: 1px solid var(--line-2);
+}
+.sg-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr) 7.5rem;
+  align-items: center;
+  gap: 8px clamp(16px, 3vw, 40px);
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sg-lines h3 {
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+}
+.sg-lines p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.sg-lines code {
+  color: var(--lamp);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.sg-tag {
+  justify-self: end;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 5px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.sg-tag.sg-live {
+  color: var(--ink);
+}
+@media (max-width: 900px) {
+  .sg-lines li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sg-lines p,
+  .sg-lines code {
+    grid-column: 1 / -1;
+  }
+  .sg-lines code:empty {
+    display: none;
+  }
+  .sg-lines h3 {
+    grid-row: 1;
+  }
+  .sg-lines .sg-tag {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* partners */
+.sg-partners {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(48px, 7vw, 88px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--line-2);
+  border-left: 1px solid var(--line);
+}
+.sg-partners li {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 28px clamp(14px, 1.8vw, 26px) 32px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.sg-partners b {
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.sg-partners span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@media (max-width: 1000px) {
+  .sg-partners {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* safety */
+.sg-safe {
+  margin-top: clamp(48px, 7vw, 88px);
+  border-top: 1px solid var(--line-2);
+}
+.sg-safe > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 13rem;
+  gap: 10px clamp(20px, 4vw, 56px);
+  align-items: baseline;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sg-safe dt {
+  font-size: 1.1875rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.sg-safe dd {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.sg-safe dd.sg-how {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .sg-safe > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-safe dd.sg-how {
+    text-align: left;
+  }
+}
+
+/* questions */
+.sg-faq {
+  border-top: 1px solid var(--line-2);
+}
+.sg-faq details {
+  border-bottom: 1px solid var(--line);
+}
+.sg-faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.sg-faq summary::-webkit-details-marker {
+  display: none;
+}
+.sg-faq summary::after {
+  content: "+";
+  font-family: var(--mono);
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.sg-faq details[open] summary::after {
+  content: "\2212";
+}
+.sg-faq details p {
+  color: var(--muted);
+  max-width: 60ch;
+  padding-bottom: 24px;
+}
+
+/* ------------------------------------------------------------------ close */
+.sg-finale {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: min(96svh, 880px);
+  padding: clamp(120px, 16vw, 200px) var(--pad);
+  overflow: hidden;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  background:
+    radial-gradient(110% 70% at 50% 112%, rgba(255, 198, 43, 0.07), transparent 62%),
+    var(--bg);
+}
+.sg-finale canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.sg-inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(22px, 3.4svh, 34px);
+}
+.sg-inner .sg-lede {
+  max-width: 46ch;
+}
+.sg-num {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.sg-footer {
+  border-top: 1px solid var(--line);
+}
+.sg-footer .sg-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding-top: 28px;
+  padding-bottom: 44px;
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+.sg-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.sg-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.sg-footer a:hover {
+  color: var(--ink);
+}
+
+/* ================================================================== *
+ * Lamp and motion
+ *
+ * Yellow is the lit colour: the phrase you say in each headline, the
+ * main button, whatever the scroll has reached. Movement comes from one
+ * number per element, --p (0 to 1 as it rises into view), set by
+ * signal/motion.tsx and read here as var(--p, 1) so that without the
+ * script, or with reduced motion, everything is simply in place.
+ * ================================================================== */
+
+body {
+  background: #0b0b0a;
+}
+.sg {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+.sg-skip {
+  position: fixed;
+  left: 16px;
+  top: -80px;
+  z-index: 70;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--lamp);
+  color: #0b0b0a;
+  font-size: 0.875rem;
+  font-weight: 520;
+  text-decoration: none;
+}
+.sg-skip:focus {
+  top: 16px;
+}
+
+/* Whatever scrolls under the bar goes soft, so the links stay readable. */
+.sg-top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -18px 0;
+  z-index: -1;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  mask-image: linear-gradient(#000 55%, transparent);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+}
+
+/* How far down the page you are. */
+.sg-progress {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--lamp);
+  box-shadow: 0 0 12px rgba(255, 198, 43, 0.65);
+  transform: scaleX(var(--page, 0));
+  transform-origin: 0 50%;
+}
+
+/* ---- lamp ---- */
+.sg h1 em,
+.sg h2 em {
+  color: var(--lamp);
+}
+.sg .sg-btn.sg-lamp {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  color: #0b0b0a;
+  box-shadow: 0 14px 44px -16px rgba(255, 198, 43, 0.75);
+}
+.sg .sg-btn.sg-lamp:hover {
+  background: #ffd65c;
+  border-color: #ffd65c;
+}
+/* Each section is lit from a corner, so the page is never a flat black. */
+.sg-act {
+  position: relative;
+  isolation: isolate;
+}
+.sg-act::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(54% 62% at 100% 0%, rgba(255, 198, 43, 0.085), transparent 70%);
+}
+.sg-act:nth-of-type(even)::before {
+  background: radial-gradient(54% 62% at 0% 100%, rgba(255, 198, 43, 0.085), transparent 70%);
+}
+.sg-hint::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 8px rgba(255, 198, 43, 0.8);
+  animation: sg-blink 1.6s ease-in-out infinite;
+}
+@keyframes sg-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.sg-says button[aria-pressed="true"] {
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+.sg-ticket {
+  box-shadow:
+    0 0 0 1px rgba(255, 198, 43, 0.14),
+    0 50px 140px -50px rgba(255, 198, 43, 0.32);
+}
+.sg-tag.sg-live::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--lamp);
+  vertical-align: 1px;
+}
+.sg-banks li {
+  transition: color 0.2s;
+}
+.sg-banks li:hover {
+  color: var(--lamp);
+}
+.sg-partners li {
+  transition: background 0.25s;
+}
+.sg-partners li:hover {
+  background: var(--lamp);
+}
+.sg-partners li:hover b,
+.sg-partners li:hover span {
+  color: #0b0b0a;
+}
+.sg-safe dd.sg-how {
+  color: var(--lamp);
+}
+.sg-faq summary::after {
+  color: var(--lamp);
+}
+
+/* ---- the hero's words ---- */
+.sg-beat .sg-w,
+.sg [data-fx="words"] .sg-w {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+.sg-beat .sg-w {
+  --q: clamp(0, calc(var(--in, 0) * 2 - var(--i, 0) * 0.14), 1);
+  opacity: var(--q);
+  transform: translateY(calc((1 - var(--q)) * 0.65em)) rotate(calc((1 - var(--q)) * 7deg));
+}
+/* The first headline is there before any scrolling, so it arrives on a clock. */
+.sg-beat.sg-first .sg-w {
+  animation: sg-word 1s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 120ms);
+}
+.sg-beat.sg-first > :not(h1) {
+  animation: sg-settle 1s var(--ease) 0.75s both;
+}
+@keyframes sg-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.7em) rotate(8deg);
+    filter: blur(10px);
+  }
+}
+@keyframes sg-settle {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* ---- effects any page can ask for with data-fx ---- */
+.sg [data-fx="rise"] {
+  opacity: var(--p, 1);
+  transform: translateY(calc((1 - var(--p, 1)) * 56px)) scale(calc(0.96 + var(--p, 1) * 0.04));
+}
+.sg [data-fx="words"] .sg-w {
+  --q: clamp(0, calc(var(--p, 1) * 2.6 - min(var(--i, 0), 7) * 0.22), 1);
+  opacity: var(--q);
+  transform: translateY(calc((1 - var(--q)) * 0.75em)) rotate(calc((1 - var(--q)) * 8deg));
+}
+.sg [data-fx="stagger"] > * {
+  --q: clamp(0, calc(var(--p, 1) * 2.4 - min(var(--i, 0), 9) * 0.14), 1);
+  opacity: var(--q);
+  transform: translateY(calc((1 - var(--q)) * 64px));
+}
+.sg [data-fx="flip"] {
+  perspective: 1200px;
+}
+.sg [data-fx="flip"] > * {
+  --q: clamp(0, calc(var(--p, 1) * 2.4 - min(var(--i, 0), 9) * 0.14), 1);
+  opacity: var(--q);
+  transform: rotateX(calc((1 - var(--q)) * -78deg)) translateY(calc((1 - var(--q)) * 44px));
+  transform-origin: 50% 0;
+}
+.sg [data-fx="tilt"] {
+  opacity: calc(0.15 + var(--p, 1) * 0.85);
+  transform: perspective(1400px) rotateX(calc((1 - var(--p, 1)) * 26deg)) rotateZ(calc((1 - var(--p, 1)) * -3deg))
+    translateY(calc((1 - var(--p, 1)) * 90px)) scale(calc(0.9 + var(--p, 1) * 0.1));
+  transform-origin: 50% 100%;
+}
+
+/* ---- the route: the line fills and each stop lights as it is reached ---- */
+.sg-route::before {
+  background: linear-gradient(90deg, var(--lamp) calc(var(--p, 1) * 100%), var(--line-2) 0);
+}
+.sg-route li {
+  --d: 0;
+  --q: clamp(0, calc(var(--p, 1) * 2.2 - var(--d) * 0.45), 1);
+}
+.sg-route li:nth-child(2) {
+  --d: 1;
+}
+.sg-route li:nth-child(3) {
+  --d: 2;
+}
+.sg-route li > :not(.sg-stop) {
+  opacity: var(--q);
+  transform: translateY(calc((1 - var(--q)) * 48px));
+}
+.sg-route .sg-stop {
+  background: color-mix(in srgb, var(--lamp) calc(var(--q) * 100%), var(--bg));
+  border-color: color-mix(in srgb, var(--lamp) calc(var(--q) * 100%), var(--line-2));
+  color: color-mix(in srgb, #0b0b0a calc(var(--q) * 100%), var(--ink));
+  box-shadow: 0 0 calc(var(--q) * 22px) rgba(255, 198, 43, 0.55);
+}
+@media (max-width: 900px) {
+  /* Stacked, each stop is its own moment, and the line fills downward. */
+  .sg-route li:nth-child(n) {
+    --d: 0;
+  }
+  .sg-route::before {
+    background: linear-gradient(180deg, var(--lamp) calc(clamp(0, (var(--t, 1) - 0.22) * 2.1, 1) * 100%), var(--line-2) 0);
+  }
+}
+
+/* ---- the product lines: in from either side, lit as they cross the middle ---- */
+.sg-lines li {
+  position: relative;
+  opacity: var(--p, 1);
+  transform: translateX(calc((1 - var(--p, 1)) * -9vw));
+}
+.sg-lines li:nth-child(even) {
+  transform: translateX(calc((1 - var(--p, 1)) * 9vw));
+}
+.sg-lines li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 1px;
+  background: var(--lamp);
+  transform: scaleX(var(--lit));
+  transform-origin: 0 50%;
+}
+.sg-lines li {
+  /* Only the line nearest the middle is fully lit. */
+  --lit: clamp(0, calc(var(--c, 0) * 3.4 - 2.4), 1);
+}
+.sg-lines h3 {
+  color: color-mix(in srgb, var(--lamp) calc(var(--lit) * 100%), var(--ink));
+  transform: translateX(calc(var(--lit) * 14px));
+}
+.sg-act:has(+ .sg-band) {
+  padding-bottom: clamp(56px, 7vw, 96px);
+}
+
+/* ---- everything it does, running past on a band of solid lamp ---- */
+.sg-band {
+  position: relative;
+  z-index: 1;
+  margin: clamp(36px, 5vw, 80px) 0;
+  padding: clamp(14px, 2vw, 28px) 0;
+  overflow: clip;
+  background: var(--lamp);
+  color: #0b0b0a;
+  transform: rotate(-1.6deg) scale(1.04);
+}
+.sg-band div {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-size: clamp(2.6rem, 8.2vw, 7.25rem);
+  font-weight: 480;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  transform: translateX(calc(var(--t, 0.5) * -24%)) skewX(calc(var(--v, 0) * -16deg));
+}
+.sg-band div + div {
+  transform: translateX(calc(-30% + var(--t, 0.5) * 24%)) skewX(calc(var(--v, 0) * 16deg));
+}
+.sg-band span {
+  display: inline-flex;
+  align-items: center;
+}
+.sg-band em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.sg-band i {
+  flex: none;
+  width: 0.2em;
+  height: 0.2em;
+  margin: 0 0.32em;
+  border-radius: 50%;
+  background: #0b0b0a;
+}
+
+/* ---- safety: a lamp runs along each rule as the row arrives ---- */
+.sg-safe > div {
+  position: relative;
+}
+.sg-safe > div::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 1px;
+  background: var(--lamp);
+  opacity: calc(1 - var(--p, 1) * 0.7);
+  transform: scaleX(var(--p, 1));
+  transform-origin: 0 50%;
+}
+.sg-safe > div > * {
+  opacity: var(--p, 1);
+  transform: translateY(calc((1 - var(--p, 1)) * 30px));
+}
+
+/* ---- the close: the headline settles down into place ---- */
+.sg-finale .sg-display {
+  transform: scale(calc(1.24 - var(--p, 1) * 0.24));
+}
+
+/* ---- investing ---- */
+.sg-beat code {
+  color: var(--ink);
+}
+/* What you can ask, and what comes back. The same lit rows as the product lines. */
+.sg-asks {
+  margin-top: 0;
+}
+.sg-asks li {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.sg-asks h3 {
+  font-family: var(--mono);
+  font-size: clamp(1rem, 1.7vw, 1.375rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .sg-asks li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Verified human, verified agent. */
+.sg-proof {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  margin-top: clamp(56px, 8vw, 104px);
+}
+.sg-proof > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: clamp(24px, 3vw, 40px);
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background:
+    radial-gradient(80% 70% at 0% 0%, rgba(255, 198, 43, 0.09), transparent 70%),
+    var(--panel);
+}
+.sg-kick {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--lamp);
+}
+.sg-kick::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 10px rgba(255, 198, 43, 0.8);
+}
+.sg-proof h3 {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+.sg-proof p {
+  color: var(--muted);
+  max-width: 48ch;
+}
+.sg-proof code {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+.sg-status {
+  margin-top: 16px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+.sg-fine {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 56px);
+  margin-top: clamp(40px, 6vw, 72px);
+  padding: 28px 0 0;
+  border-top: 1px solid var(--line);
+}
+.sg-fine li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.sg-fine b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.sg-fine li > span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+@media (max-width: 800px) {
+  .sg-proof,
+  .sg-fine {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The opening headline carries two sentences, so it sits a size down and its lede runs wider, to keep air above it. */
+.sg-beat.sg-first .sg-display {
+  font-size: clamp(2.4rem, min(5.9vw, 10svh), 5.2rem);
+}
+.sg-beat.sg-first p {
+  max-width: 60ch;
+}

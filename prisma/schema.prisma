@@ -1,0 +1,737 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// User / Customer
+// ============================================
+model User {
+  id        String   @id @default(uuid())
+  phone     String   @unique
+  name      String?
+  kycStatus String   @default("none") // none | pending | verified
+  status    String   @default("active") // active | flagged | blocked
+  currency           String?  // balance currency the user picked: KES | TZS | NGN (null = default)
+  privyUserId        String?
+  privyWalletId      String?
+  privyWalletAddress String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile       UserProfile?
+  bankAccount   BankAccount?
+  credentials   UserCredential?
+  sessions      UserSession[]
+  transactions  Transaction[]
+  wallets       Wallet[]
+  business      Business?
+  flutterwaveSubaccounts FlutterwaveSubaccount[]
+  products      Product[]
+  invoices      Invoice[]
+}
+
+// ============================================
+// User Profile (PII)
+// ============================================
+model UserProfile {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  firstName String?
+  lastName  String?
+  email     String?
+  birthDate String?  // YYYY-MM-DD, from the ID check. Paycrest requires it on every on-ramp order.
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// Bank Account (created by AutoRamp)
+// ============================================
+model BankAccount {
+  id            String  @id @default(uuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id])
+  autorampSubId String? @unique
+  reference     String? @unique
+  accountNumber String?
+  accountName   String?
+  bankCode      String?
+  bankName      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ============================================
+// User Credentials (PIN + identity verification)
+// ============================================
+model UserCredential {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id])
+  bvn        String?
+  nin        String?
+  identityId String?
+  pin        String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ============================================
+// WhatsApp conversation session state
+// ============================================
+model UserSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  state        String   @default("idle")
+  flowData     Json     @default("{}")   // temporary data for current flow
+  lastActivity DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ============================================
+// Transactions (transfers, on-ramp, off-ramp, etc.)
+// ============================================
+model Transaction {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  reference       String   @unique
+  type            String                     // transfer | onramp | offramp | swap | invoice | wallet_topup
+  amount          Float
+  amountMinor     BigInt?                    // amount in minor units; null until written or backfilled
+  currency        String   @default("NGN")
+  status          String   @default("pending") // pending | processing | completed | failed
+  description     String?
+  metadata        Json     @default("{}")
+  autorampRef     String?                    // AutoRamp transaction reference
+  bankCode        String?
+  bankAccount     String?
+  bankName        String?
+  accountName     String?
+  recipientPhone  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+  @@index([reference])
+}
+
+// ============================================
+// Wallet (per-user, per-currency balance)
+// ============================================
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  currency  String   @default("RWF")
+  balance   Float    @default(0)
+  // Same balance as whole minor units (cents). Dual-written; the float is still the source of truth.
+  balanceMinor BigInt @default(0)
+  // user: what we owe a person. system: a counter-account (external, fx clearing, ...). Balance is
+  // credits minus debits for both, so a balanced journal keeps every account together at zero.
+  kind      String   @default("user")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ledgerEntries LedgerEntry[]
+
+  @@unique([userId, currency])
+  @@index([userId])
+}
+
+// ============================================
+// Ledger (internal source of truth for balances)
+// Each entry records a change and the running balance after it.
+// ============================================
+model LedgerEntry {
+  id             String   @id @default(uuid())
+  walletId       String
+  wallet         Wallet   @relation(fields: [walletId], references: [id])
+  direction      String   // credit | debit
+  amount         Float
+  currency       String   @default("RWF")
+  runningBalance Float    // balance in the wallet after this entry
+  amountMinor         BigInt @default(0) // amount in minor units (dual-written)
+  runningBalanceMinor BigInt @default(0) // runningBalance in minor units (dual-written)
+  reference      String   // external tx ref (tx_ref, transfer ref, etc.)
+  description    String?
+  metadata       Json     @default("{}")
+  // Makes a posting happen at most once, enforced by the database itself (not a cache that expires).
+  // Null for postings made without one; unique among those that have one.
+  idempotencyKey String?  @unique
+  // The journal this entry belongs to: every journal's entries sum to zero per currency.
+  // Null only for entries written before double-entry existed.
+  journalId      String?
+  journal        Journal? @relation(fields: [journalId], references: [id])
+  createdAt      DateTime @default(now())
+
+  @@index([walletId])
+  @@index([reference])
+  @@index([journalId])
+}
+
+// ============================================
+// A journal: one movement of money, as two or more entries that balance (debits equal
+// credits, per currency). It is the unit of idempotency: a journal with a given key
+// exists at most once, and all of its entries are written, or none are.
+// ============================================
+model Journal {
+  id             String   @id @default(uuid())
+  reference      String
+  description    String?
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+
+  entries LedgerEntry[]
+
+  @@index([reference])
+}
+
+// ============================================
+// Business / Merchant profile (one-to-one with User)
+// ============================================
+model Business {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id])
+  name             String
+  email            String?
+  phone            String?
+  country          String   @default("RW")
+  registrationNumber String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+// ============================================
+// Flutterwave subaccount per user + currency (one-to-many with User)
+// ============================================
+model FlutterwaveSubaccount {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  subaccountId   String   // Flutterwave's RS_... id
+  accountBank    String
+  accountNumber  String
+  businessName   String
+  businessEmail  String
+  currency       String   @default("RWF")
+  country        String   @default("RW")
+  splitType      String   @default("percentage")
+  splitValue     Float    @default(0.95)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, currency])
+  @@index([userId])
+}
+
+// ============================================
+// Product (merchant catalogue, created in chat)
+// ============================================
+model Product {
+  id          String   @id @default(uuid())
+  merchantId  String
+  merchant    User     @relation(fields: [merchantId], references: [id])
+  name        String
+  price       Float
+  currency    String   @default("RWF")
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([merchantId])
+}
+
+// ============================================
+// Invoice / payment request (order summary sent to a buyer)
+//
+// `id` and `reference` are INTERNAL trace only - buyers never see either.
+// `reference` doubles as the Flutterwave tx_ref and joins 1:1 to
+// Transaction.reference, which is what the charge webhook looks up.
+// ============================================
+model Invoice {
+  id         String    @id @default(uuid())
+  merchantId String
+  merchant   User      @relation(fields: [merchantId], references: [id])
+  buyerPhone String                           // 10-digit national Rwanda form (078...)
+  items      Json                             // [{ name, qty, unitPrice }] snapshot at issue
+  amount     Float                            // sum(qty * unitPrice)
+  currency   String    @default("RWF")
+  reference  String    @unique                // = Flutterwave tx_ref
+  status     String    @default("draft")      // draft | sent | pending_payment | paid | expired | failed | cancelled
+  paymentUrl String?                          // Flutterwave meta.authorization.redirect
+  paidAt     DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([merchantId])
+  @@index([reference])
+  @@index([status])
+}
+
+// ============================================
+// Webhook event log (idempotency)
+// ============================================
+model WebhookEvent {
+  id        String   @id @default(uuid())
+  source    String                     // whatsapp | autoramp
+  eventType String
+  reference String?
+  payload   Json
+  processed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([source, eventType, reference])
+}
+
+// ============================================
+// Payment intents (one row per movement of money, across every rail)
+// `state` is the canonical state from src/rails/types.ts. RailEvent is the
+// append-only record of what each rail reported.
+// ============================================
+model PaymentIntent {
+  id        String   @id @default(uuid())
+  reference String   @unique
+  direction String                       // in | out
+  kind      String                       // invoice | topup | withdrawal | cashout
+  userId    String?
+  rail      String                       // relay | autoramp | ...
+  railRef   String?
+  state     String   @default("created") // created | awaiting_funds | processing | settled | refunded | failed | expired
+  // Set while a direct USDC payment is open: the exact tagged amount that identifies it
+  // (usdc-base:<units>). Unique, so two open payments can never share an amount. Cleared when final.
+  openKey   String?  @unique
+  payload   Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events RailEvent[]
+
+  @@index([state])
+  @@index([userId])
+}
+
+model RailEvent {
+  id             String        @id @default(uuid())
+  intentId       String
+  intent         PaymentIntent @relation(fields: [intentId], references: [id])
+  rail           String
+  type           String                  // canonical state the rail reported
+  providerStatus String
+  dedupeKey      String        @default("")
+  applied        Boolean       @default(true) // false: refused as a conflict, kept for audit
+  detail         Json          @default("{}")
+  receivedAt     DateTime      @default(now())
+
+  @@unique([intentId, type, dedupeKey])
+  @@index([intentId])
+}
+
+// Where a rail's on-chain scanner got to, so a restart resumes instead of rescanning or skipping.
+model RailCursor {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// Stock positions (who owns how much of each tokenized stock)
+// The treasury holds the tokens in one wallet; these rows say whose they are.
+// Units are RAW token units (the token's own decimals), whole numbers, never floats.
+// A position is only ever changed by a PositionEntry, so the entries always explain it.
+// ============================================
+model StockPosition {
+  id           String   @id @default(uuid())
+  userId       String
+  tokenAddress String                      // lower-case 0x address: the identity
+  units        BigInt   @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  entries PositionEntry[]
+
+  @@unique([userId, tokenAddress])
+  @@index([userId])
+  @@index([tokenAddress])
+}
+
+model PositionEntry {
+  id             String        @id @default(uuid())
+  positionId     String
+  position       StockPosition @relation(fields: [positionId], references: [id])
+  direction      String                    // credit | debit
+  units          BigInt
+  runningUnits   BigInt                    // the position right after this entry
+  reference      String                    // the order this belongs to
+  description    String?
+  metadata       Json          @default("{}")
+  // Makes a posting happen at most once, enforced by the database.
+  idempotencyKey String?       @unique
+  createdAt      DateTime      @default(now())
+
+  @@index([positionId])
+  @@index([reference])
+}
+
+// ============================================
+// Stock orders: one row per buy or sell, driven through guarded states so a crash
+// at any point resumes without a double debit or credit.
+//   buy:  created -> funded (cash debited) -> submitted (sent to the venue) -> filled | refunded
+//   sell: created -> funded (units debited) -> submitted -> filled | refunded
+//   failed: nothing was debited (e.g. not enough cash). An order whose outcome at
+//   the venue is unknown STAYS submitted: it is never refunded on a guess.
+// ============================================
+model StockOrder {
+  id              String   @id @default(uuid())
+  reference       String   @unique          // our id, and the venue's client order id
+  userId          String
+  side            String                    // buy | sell
+  tokenAddress    String
+  tokenDecimals   Int
+  currency        String                    // the user's balance currency
+  cashAmount      Float                     // buy: debited from the user; sell: credited on fill
+  cashAmountMinor BigInt   @default(0)
+  usdcUnits       BigInt   @default(0)      // buy: USDC to spend; sell: USDC received (set on fill)
+  tokenUnits      BigInt   @default(0)      // buy: units received (set on fill); sell: units sold
+  minTokenUnits   BigInt   @default(0)      // buy: the floor sent to the venue
+  minUsdcUnits    BigInt   @default(0)      // sell: the floor sent to the venue
+  state           String   @default("created") // created | funded | submitted | filled | refunded | failed
+  venue           String
+  txHash          String?
+  failure         String?
+  fx              Json
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+  @@index([state])
+}
+
+// ============================================
+// Stocks a person follows. When one moves by `thresholdPct` or more from the price we last told them about, they get a
+// message and the reference price moves to the new one.
+// ============================================
+model StockWatch {
+  id            String    @id @default(uuid())
+  userId        String
+  tokenAddress  String
+  ticker        String
+  thresholdPct  Float     @default(5)
+  refPrice      Float?                      // the price at the last message (or when they started following)
+  lastAlertAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([userId, tokenAddress])
+  @@index([userId])
+}
+
+// The people who asked for a short morning message about the stocks they hold or follow.
+model StockBrief {
+  userId      String    @id
+  lastSentOn  String?                       // the day (YYYY-MM-DD, UTC) the last brief went out
+  createdAt   DateTime  @default(now())
+}
+
+// ============================================
+// Recurring stock buys ("buy 2000 of Apple every Friday"). Runs at 08:00 UTC.
+// Each run places an order whose reference is derived from the schedule and the
+// scheduled time, so a crash and retry resumes the same order instead of making
+// another. `nextRunAt` is advanced by a guarded update, so only one worker does.
+// ============================================
+model StockSchedule {
+  id            String    @id @default(uuid())
+  reference     String    @unique          // the confirmation that created it: creating twice makes one
+  userId        String
+  tokenAddress  String
+  tokenDecimals Int
+  ticker        String
+  name          String
+  cashAmount    Float
+  currency      String
+  frequency     String                      // daily | weekly | monthly
+  weekday       Int?                        // 0 = Sunday .. 6 = Saturday
+  dayOfMonth    Int?                        // 1..28
+  state         String    @default("active") // active | paused | cancelled
+  nextRunAt     DateTime
+  lastRunAt     DateTime?
+  failures      Int       @default(0)       // consecutive; three pause it
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([state, nextRunAt])
+  @@index([userId])
+}
+
+// ============================================
+// Trades the treasury has sent to a venue. One row per order reference, written
+// BEFORE the transaction is broadcast, so a crash can never lose track of a trade.
+// ============================================
+model VenueTrade {
+  id           String   @id @default(uuid())
+  reference    String   @unique          // our order reference: the venue's idempotency key
+  venue        String
+  side         String                    // buy | sell
+  tokenAddress String
+  sellAmount   BigInt                    // base units of what the treasury gives
+  minBuyAmount BigInt                    // the floor the swap enforces on chain
+  txHash       String?                   // null until the swap was handed to the signer
+  state        String   @default("submitted") // submitted | filled | rejected
+  failure      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([state])
+}
+
+// ============================================
+// Stock alerts: what each token looked like last time we checked (so a change can
+// be noticed), what we have already told each person (so nobody is told twice),
+// and who asked not to be told.
+// ============================================
+model StockSnapshot {
+  tokenAddress     String   @id
+  multiplier       Float
+  navPrice         Float?
+  navUpdatedAt     String?
+  refPrice         Float?                   // the price a move is measured from
+  refAt            DateTime?
+  lastMoveAlertAt  DateTime?
+  pendingSince     DateTime?                // set while an alert could not be delivered to everyone
+  updatedAt        DateTime @updatedAt
+}
+
+model StockAlert {
+  id        String   @id @default(uuid())
+  key       String   @unique                // kind:token:event:user - one alert per person per event
+  userId    String
+  kind      String                          // corporate_action | price_move
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model StockAlertOptOut {
+  userId    String   @id
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// Price history: one row per NEW price data point a token's feed published, so a
+// trend and a drawdown can be computed from what we actually saw. Only the shape
+// of the price matters (percent moves), never its absolute unit.
+// ============================================
+model StockPricePoint {
+  id           String   @id @default(uuid())
+  tokenAddress String
+  price        Float
+  observedAt   DateTime                  // when the feed says the price was set
+  createdAt    DateTime @default(now())
+
+  @@unique([tokenAddress, observedAt])
+  @@index([tokenAddress, observedAt])
+}
+
+// ============================================
+// Target mix ("keep me 40% Nvidia, 35% Microsoft, 25% Apple") and the rule that
+// invests a share of each paid invoice. The agent proposes rebalances; the person
+// confirms. Nothing here trades by itself.
+// ============================================
+model StockTarget {
+  id           String   @id @default(uuid())
+  userId       String
+  tokenAddress String
+  percent      Float
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, tokenAddress])
+  @@index([userId])
+}
+
+model StockSweep {
+  userId       String   @id
+  percent      Float                       // share of each paid invoice to invest
+  tokenAddress String?                     // one stock; empty means follow the target mix
+  createdAt    DateTime @default(now())
+}
+
+// ============================================
+// Tokenized Nigerian T-bills (Stellar testnet), bought through the TbillVault contract.
+// The app never holds the user's keys or funds: a request is a quote and a link. The user
+// connects their own wallet on that page and signs the transaction, and the vault contract
+// (not this database) holds the collateral. This row only remembers who asked, what was
+// quoted, and how it ended, so the bot can say so.
+//   created -> prepared (a transaction was built for a wallet) -> submitted -> confirmed | failed | expired
+// ============================================
+model TbillRequest {
+  id           String    @id @default(uuid())
+  reference    String    @unique
+  userId       String
+  kind         String                        // borrow | buy
+  collateral   String                        // XLM | USDC | CNGN (borrow: the asset locked; buy: CNGN paid)
+  amount       Float                         // whole units of `collateral`
+  ltvBps       Int       @default(0)
+  tenorDays    Int
+  quote        Json                          // what the user was shown, frozen at request time
+  owner        String?                       // the Stellar address that signed
+  txHash       String?
+  positionId   Int?
+  state        String    @default("created")
+  failure      String?
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([state])
+}
+
+// ============================================
+// The Stellar wallet a person linked in WhatsApp (a PUBLIC address only: never a key).
+// Quotes are tied to it, so only that wallet can sign them. It is "verified" once that wallet has
+// actually signed a request for this person; before that it is just what they told us.
+// ============================================
+model StellarLink {
+  userId    String   @id
+  address   String
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// Concordium proofs of "an adult, from a real identity"
+//
+// A zero-knowledge proof made in the person's Concordium ID app. We keep only
+// that it passed (and the on-chain audit record), never a document or a date of birth.
+// `request` is the verification request WE made, kept so the proof is always checked
+// against our own requirements, never ones the browser sends back.
+// ============================================
+model ConcordiumProof {
+  id             String    @id @default(uuid())
+  userId         String
+  network        String
+  requiredAge    Int
+  auditRecordId  String    @unique
+  request        Json @default("{}")
+  status         String    @default("pending") // pending | verified | failed
+  anchorTx       String?
+  verifiedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, status])
+}
+
+// ============================================
+// When each phone number last messaged us. WhatsApp lets us send free-form messages (and pictures) only within
+// 24 hours of that; otherwise only an approved template. First-time people have no row.
+// ============================================
+model WhatsAppContact {
+  phone         String   @id          // the same local form as User.phone
+  lastInboundAt DateTime
+}
+
+// ============================================
+// A gift of shares for a phone number that is not on 3riKE yet. The shares have already left the sender: they wait
+// here until that number messages us (then they are credited), or 30 days pass (then they go back to the sender).
+//   pending -> claiming -> claimed     the friend arrived
+//   pending -> returning -> returned   nobody claimed it in time
+// The middle states exist so a crash is finished by the background pass, and a claim and a return can never both happen.
+// ============================================
+model PendingGift {
+  id           String    @id @default(uuid())
+  reference    String    @unique             // the gift's own id: makes holding it happen at most once
+  fromUserId   String
+  toKey        String                          // the number in international digits (2348033059673)
+  toPhone      String                          // as the sender typed it, for showing back
+  tokenAddress String
+  units        BigInt
+  anonymous    Boolean   @default(false)
+  senderName   String?
+  status       String    @default("pending")
+  expiresAt    DateTime
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  settledAt    DateTime?
+
+  @@index([toKey, status])
+  @@index([status, expiresAt])
+  @@index([fromUserId, createdAt])
+}
+
+// ============================================
+// TEST FUNDS for the naira T-bill proof of concept. Deliberately NOT the money ledger or the positions ledger: a person's
+// test naira and test bills live only here, so nothing that adds up real balances (solvency, trial balance, "my stocks",
+// wallet balances, reports) can ever see them, and test funds can never be mixed with real money.
+// ============================================
+model TestAccount {
+  userId     String   @id
+  nairaMinor BigInt   @default(0)   // test naira, in kobo
+  billUnits  BigInt   @default(0)   // test bills, raw units (6 decimals)
+  updatedAt  DateTime @updatedAt
+}
+
+// Every change to a test account, once per key: a repeated key changes nothing.
+model TestEntry {
+  id         String   @id @default(uuid())
+  key        String   @unique
+  userId     String
+  nairaMinor BigInt   @default(0)
+  billUnits  BigInt   @default(0)
+  reason     String
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ============================================
+// Naira T-bills (proof of concept). A buy or sell of the bill, paid from / to the naira wallet.
+//   buy:  created -> funded (naira taken) -> filled (bills credited) | refunded (naira given back)
+//   sell: created -> funded (bills taken) -> filled (naira credited) | refunded (bills given back)
+// A funded order that is not finished is re-driven by the background pass (the venue is idempotent on the reference).
+// ============================================
+model BillOrder {
+  id         String   @id @default(uuid())
+  reference  String   @unique
+  userId     String
+  side       String                    // buy | sell
+  naira      Float    @default(0)      // buy: spent; sell: received (set on fill)
+  units      BigInt   @default(0)      // buy: bills received (set on fill); sell: bills sold
+  state      String   @default("created")
+  failure    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+  @@index([state, updatedAt])
+}
+
+// A loan of naira against bills. The collateral bills leave the person's holding when the loan opens and come back
+// when it is repaid. Simple interest at `rateBps` a year.
+//   opening -> open -> repaying -> repaid
+model BillLoan {
+  id              String    @id @default(uuid())
+  reference       String    @unique
+  userId          String
+  principal       Float
+  rateBps         Int
+  collateralUnits BigInt
+  status          String    @default("opening")
+  openedAt        DateTime  @default(now())
+  closedAt        DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId, status])
+}

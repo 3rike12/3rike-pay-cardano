@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3rike Pay · Say it</title>
+<meta name="claude:search" content="A landing page concept for 3rike Pay, a bank that works inside WhatsApp for sending money to Nigerian bank accounts. The hero is one giant sentence you can edit; it is read live into amount, account and bank, and can be sent straight to WhatsApp. White paper, black type and yellow highlighter strokes, set as a typographic poster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout idea: a left-aligned typographic poster. One giant editable sentence leads; ink rules divide the statements below it. */
+  --paper: #fbfbf8;
+  --ink: #0b0b0a;
+  --muted: #5a5953;
+  --dim: #8c8a83;
+  --rule: #dedcd4;
+  --marker: #ffe066;
+  --go: #01c259;
+  --font: 'Schibsted Grotesk', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+  --wrap: 1280px;
+  --pad: clamp(20px, 4vw, 40px);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+::selection { background: var(--marker); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
+
+/* ------------------------------------------------------------ nav */
+.nav { display: flex; align-items: center; gap: 28px; min-height: 72px; }
+.brand { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.035em; line-height: 1; }
+.brand img { height: 21px; width: auto; filter: brightness(0); display: block; }
+.nav-links { display: flex; gap: 28px; margin-left: auto; }
+.nav-links a { text-decoration: none; font-size: 0.9375rem; font-weight: 500; }
+.nav-links a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.switch { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 3px; }
+.switch a { padding: 5px 14px; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; text-decoration: none; }
+.switch a[aria-current] { background: var(--ink); color: var(--paper); }
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6em;
+  min-height: 44px; padding: 0 20px; border-radius: 999px;
+  background: var(--ink); color: var(--paper);
+  font-weight: 600; font-size: 0.9375rem; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pill:hover { transform: translateY(-1px); }
+.pill:active { transform: scale(0.985); }
+.pill svg { width: 1.15em; height: 1.15em; flex: none; }
+.pill.big { min-height: 58px; padding: 0 30px; font-size: 1.0625rem; }
+.pill.light { background: var(--paper); color: var(--ink); }
+
+/* ------------------------------------------------------------ hero: the sentence */
+.hero { padding: clamp(18px, 3.4vw, 44px) 0 clamp(56px, 7vw, 100px); }
+.hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; }
+.hero h1 { font-size: clamp(1.25rem, 1.9vw, 1.5rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+.hero h1 label { cursor: text; }
+.hero-note { color: var(--muted); font-size: 0.9375rem; }
+
+.say {
+  position: relative;
+  margin-top: clamp(12px, 2vw, 24px);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ink);
+  font-size: clamp(2.3rem, 7.2vw, 6.6rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  /* Tight at poster size, looser on a phone: the gap is where each stroke's label sits. */
+  line-height: calc(1.02em + 14px);
+  cursor: text;
+}
+.say:focus-within { border-bottom-width: 3px; padding-bottom: 10px; }
+.say-mirror, .say-input {
+  font: inherit; letter-spacing: inherit; line-height: inherit;
+  font-kerning: normal; font-feature-settings: normal; text-rendering: inherit;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  margin: 0; padding: 0; border: 0; text-indent: 0; text-align: left;
+}
+.say-mirror { position: relative; z-index: 1; min-height: calc(3 * (1.02em + 14px)); color: var(--ink); pointer-events: none; }
+.say-mirror .ph { color: var(--dim); }
+.say-strokes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.say-input {
+  position: absolute; inset: 0; z-index: 2; display: block; width: 100%; height: 100%;
+  background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent;
+  resize: none; overflow: hidden; outline: none; border-radius: 0; appearance: none; -webkit-appearance: none;
+}
+.say-input::selection { background: rgba(11, 11, 10, 0.16); color: transparent; -webkit-text-fill-color: transparent; }
+
+.stroke {
+  position: absolute; display: block;
+  background: var(--marker);
+  mix-blend-mode: multiply;
+  transform: rotate(-0.6deg);
+  border-radius: 0.1em 0.34em 0.14em 0.3em / 0.3em 0.12em 0.32em 0.14em;
+}
+.stroke-account { transform: rotate(-0.25deg); border-radius: 0.3em 0.12em 0.34em 0.1em / 0.14em 0.3em 0.12em 0.3em; }
+.stroke-bank { transform: rotate(-0.85deg); border-radius: 0.14em 0.3em 0.1em 0.36em / 0.32em 0.14em 0.3em 0.1em; }
+.stroke.wipe { animation: wipe 0.2s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.say.intro .stroke-amount.wipe { animation-delay: 0.25s; }
+.say.intro .stroke-account.wipe { animation-delay: 0.47s; }
+.say.intro .stroke-bank.wipe { animation-delay: 0.69s; }
+@keyframes wipe { from { clip-path: inset(-10% 100% -10% -2%); } to { clip-path: inset(-10% -2% -10% -2%); } }
+.say-label {
+  position: absolute; white-space: nowrap;
+  font-size: 0.72rem; font-weight: 500; letter-spacing: 0; line-height: 1; color: var(--muted);
+}
+.say-caret { position: absolute; z-index: 1; display: block; background: var(--ink); pointer-events: none; animation: blink 1.06s steps(1) infinite; }
+.say-caret.solid { animation: none; }
+.say-caret[hidden] { display: none; }
+@keyframes blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+
+.cells { display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr; border-bottom: 1px solid var(--rule); }
+.cell { padding: 16px 20px 20px 0; min-width: 0; }
+.cell + .cell { padding-left: 20px; border-left: 1px solid var(--rule); }
+.cell dt { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+.cell dd { margin-top: 6px; font-size: clamp(1.25rem, 2.1vw, 1.75rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; }
+.cell dd.waiting { color: var(--muted); font-weight: 400; }
+.cell.name dd { font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; line-height: 1.35; max-width: 24ch; padding-top: 0.25em; }
+
+.act { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 26px; margin-top: clamp(20px, 2.6vw, 30px); }
+.status { display: inline-flex; align-items: center; gap: 10px; min-height: 28px; font-weight: 500; font-size: 1rem; }
+.status .tick { display: none; width: 22px; height: 22px; border-radius: 50%; background: var(--go); place-items: center; flex: none; }
+.status .tick svg { width: 12px; height: 12px; }
+.status[data-kind="ready"] .tick { display: grid; }
+.status[data-kind="hint"], .status[data-kind="need"] { font-weight: 400; color: var(--muted); }
+.limits { margin-left: auto; color: var(--muted); font-size: 0.9375rem; }
+
+/* ------------------------------------------------------------ poster sections */
+.inner { border-top: 1px solid var(--ink); padding: clamp(64px, 9vw, 128px) 0; }
+.head { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 20px 40px; align-items: end; }
+.statement { font-size: clamp(2.5rem, 6.4vw, 5.5rem); font-weight: 600; letter-spacing: -0.05em; line-height: 0.96; max-width: 13ch; text-wrap: balance; }
+.lede { color: var(--muted); font-size: 1.0625rem; line-height: 1.5; max-width: 40ch; }
+.hl {
+  background: linear-gradient(transparent 12%, var(--marker) 12%, var(--marker) 92%, transparent 92%);
+  padding: 0 0.08em; margin: 0 -0.08em;
+  border-radius: 0.1em 0.3em 0.14em 0.26em / 0.3em 0.12em 0.3em 0.14em;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* three messages */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(40px, 6vw, 84px); }
+.step { display: flex; flex-direction: column; padding-right: 32px; }
+.step + .step { padding-left: 32px; border-left: 1px solid var(--rule); }
+.step-num { display: flex; align-items: baseline; gap: 12px; }
+.step-num b { font-size: clamp(3.4rem, 6vw, 5.25rem); font-weight: 600; letter-spacing: -0.06em; line-height: 0.85; }
+.step-num span { font-size: 1rem; font-weight: 500; color: var(--muted); }
+.step h3 { margin-top: 22px; font-size: 1.4375rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+.step > p { margin-top: 8px; color: var(--muted); max-width: 36ch; }
+.talk { display: grid; gap: 10px; margin: 26px 0 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.talk .you { font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+.talk .you::before { content: "\201C"; }
+.talk .you::after { content: "\201D"; }
+.talk .bot { color: var(--muted); font-size: 0.9375rem; line-height: 1.45; white-space: pre-line; }
+.step .note { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--ink); font-size: 0.875rem; font-weight: 500; color: var(--ink); max-width: none; }
+
+/* banks */
+.banks { margin-top: clamp(32px, 5vw, 68px); font-size: clamp(1.55rem, 3.5vw, 3.1rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.3; }
+.banks li { display: inline; }
+.banks li::after { content: ", "; color: var(--dim); }
+.banks li:last-child::after { content: "."; }
+.banks button {
+  background: none; border: 0; padding: 0 0.08em; margin: 0 -0.08em; cursor: pointer; letter-spacing: inherit; line-height: 1.1;
+  border-radius: 0.1em 0.3em 0.14em 0.26em / 0.3em 0.12em 0.3em 0.14em;
+}
+.banks button:hover { background: color-mix(in srgb, var(--marker) 50%, transparent); }
+.banks button[aria-pressed="true"] { background: var(--marker); }
+
+/* what you type, what comes back */
+.rows { margin-top: clamp(40px, 6vw, 76px); }
+.rows-head, .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 10px 40px; }
+.rows-head { padding-bottom: 12px; border-bottom: 1px solid var(--ink); font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
+.row { padding: clamp(22px, 3vw, 38px) 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.typed { font-size: clamp(1.6rem, 3.2vw, 2.75rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1.05; }
+.typed::before { content: "\201C"; }
+.typed::after { content: "\201D"; }
+.row h3 { font-size: 1.3125rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; }
+.row .back { margin-top: 6px; color: var(--muted); max-width: 58ch; }
+.row .small { margin-top: 10px; font-size: 0.875rem; color: var(--muted); max-width: 58ch; }
+.tag { display: inline-block; border: 1px solid var(--ink); border-radius: 6px; padding: 4px 10px; font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; line-height: 1.3; white-space: nowrap; }
+.row h3 .tag { margin-left: 10px; vertical-align: 0.14em; }
+
+/* safety */
+.safe { margin-top: clamp(40px, 6vw, 76px); border-top: 1px solid var(--ink); }
+.safe li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 2fr); gap: 12px 40px; align-items: start; padding: clamp(22px, 3vw, 34px) 0; border-bottom: 1px solid var(--rule); }
+.safe h3 { font-size: clamp(1.4rem, 2.5vw, 2.05rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1.08; max-width: 20ch; text-wrap: balance; }
+.safe p { color: var(--muted); max-width: 46ch; }
+.safe .tag { justify-self: end; }
+
+/* questions */
+.faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 32px 40px; align-items: start; }
+.faq-list { border-top: 1px solid var(--ink); }
+.faq details { border-bottom: 1px solid var(--rule); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; cursor: pointer; list-style: none; font-size: clamp(1.125rem, 1.7vw, 1.375rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; font-weight: 400; font-size: 1.7rem; line-height: 0.8; transition: transform 0.2s ease; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { padding: 0 0 24px; color: var(--muted); font-size: 1.0625rem; max-width: 60ch; }
+
+/* close */
+.close { background: var(--ink); color: var(--paper); }
+.close :focus-visible { outline-color: var(--paper); }
+.close .wrap { padding-top: clamp(72px, 11vw, 168px); padding-bottom: 30px; }
+.close h2 { font-size: clamp(3rem, 9.4vw, 8.75rem); font-weight: 600; letter-spacing: -0.06em; line-height: 0.9; max-width: 10ch; }
+.close .lede { margin-top: clamp(24px, 3vw, 40px); color: #c4c2ba; font-size: 1.125rem; max-width: 46ch; }
+.close-act { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 30px; }
+.close-act span { color: #c4c2ba; font-size: 0.9375rem; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 32px; margin-top: clamp(64px, 9vw, 128px); padding-top: 22px; border-top: 1px solid rgba(251, 251, 248, 0.24); font-size: 0.875rem; color: #c4c2ba; }
+.foot .brand { color: var(--paper); }
+.foot .brand img { filter: brightness(0) invert(1); height: 18px; }
+.foot .legal { margin-left: auto; }
+
+/* ------------------------------------------------------------ narrow */
+@media (max-width: 900px) {
+  .nav-links, .switch { display: none; }
+  .nav .pill { margin-left: auto; }
+  .head, .faq { grid-template-columns: minmax(0, 1fr); }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .step, .step + .step { padding: 0; border-left: 0; }
+  .step + .step { padding-top: 40px; border-top: 1px solid var(--rule); }
+  .step .note { margin-top: 0; }
+  .rows-head { display: none; }
+  .rows { border-top: 1px solid var(--ink); }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .safe li { grid-template-columns: minmax(0, 1fr); }
+  .safe .tag { justify-self: start; }
+  .foot .legal { margin-left: 0; }
+}
+@media (max-width: 720px) {
+  .say-mirror { min-height: calc(4 * (1.02em + 14px)); }
+  .say-label { font-size: 0.6875rem; }
+  .cells { grid-template-columns: 1fr 1fr; }
+  .cell:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .cell:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+  .act { align-items: stretch; flex-direction: column; }
+  .act .pill { width: 100%; }
+  .limits { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  .say-caret { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap" id="top">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="#top" aria-label="3rike Pay, home">
+      <img src="assets/3rike-logo.png" alt="" width="556" height="164">
+      <span>Pay</span>
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#safety">Safety</a>
+      <a href="#questions">Questions</a>
+    </div>
+    <div class="switch" role="group" aria-label="Who it is for">
+      <a href="#top" aria-current="page">Personal</a>
+      <a href="#top">Business</a>
+    </div>
+    <a class="pill" href="https://wa.me/2348109379285?text=Hi" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero-top">
+        <h1 id="hero-title"><label for="say">Type it the way you&rsquo;d say it.</label></h1>
+        <p class="hero-note" id="say-note">One sentence is the whole form. Click it and change any part.</p>
+      </div>
+
+      <div class="say intro" id="say-box">
+        <div class="say-strokes" id="say-strokes" aria-hidden="true"></div>
+        <div class="say-mirror" id="say-mirror" aria-hidden="true">Send 5k to 1234567890 GTBank</div>
+        <i class="say-caret" id="say-caret" aria-hidden="true" hidden></i>
+        <textarea class="say-input" id="say" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-describedby="say-note say-status">Send 5k to 1234567890 GTBank</textarea>
+      </div>
+
+      <dl class="cells">
+        <div class="cell"><dt>Amount</dt><dd id="c-amount">₦5,000.00</dd></div>
+        <div class="cell"><dt>Account</dt><dd id="c-account">1234567890</dd></div>
+        <div class="cell"><dt>Bank</dt><dd id="c-bank">GTBank</dd></div>
+        <div class="cell name"><dt>Name on the account</dt><dd>Shown in WhatsApp before you send</dd></div>
+      </dl>
+
+      <div class="act">
+        <a class="pill big" id="send" href="https://wa.me/2348109379285?text=Send%205k%20to%201234567890%20GTBank" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.2 21.8l4.9-1.3A9.8 9.8 0 1 0 12 2.2zm0 1.8a8 8 0 1 1-4.1 14.9l-.3-.2-2.8.8.8-2.7-.2-.3A8 8 0 0 1 12 4zm-3.3 3.7c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.3 0 1.400 1 2.700 1.1 2.900.2.2 2 3.100 4.900 4.200 2.400.9 2.900.8 3.400.7.5 0 1.700-.7 1.900-1.400.2-.6.2-1.200.2-1.300-.1-.1-.3-.2-.6-.4l-1.900-.9c-.3-.1-.5-.1-.7.2l-.9 1.100c-.2.2-.3.2-.600.100-.300-.200-1.200-.500-2.300-1.400-.800-.800-1.400-1.700-1.600-2-.100-.300 0-.400.200-.600l.400-.500.300-.500v-.500l-.900-2.100c-.200-.500-.400-.500-.600-.500h-.600z"/></svg>
+          Send this in WhatsApp
+        </a>
+        <p class="status" id="say-status" data-kind="ready" aria-live="polite">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="#0b0b0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.4l2.5 2.5 5-5.6"/></svg></span>
+          <span id="say-status-text">Ready</span>
+        </p>
+        <p class="limits">Transfers from ₦100 to ₦1,000,000. Every bank on the NIP network.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-title">
+    <div class="wrap"><div class="inner">
+      <div class="head">
+        <h2 class="statement" id="how-title"><span class="hl">Three messages,</span> start to finish.</h2>
+        <p class="lede">Nothing below is a mock-up of a flow we intend to build. It is the wording the bot sends today, in the order it sends it.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-num"><b>1</b><span>Talk</span></div>
+          <h3>Say it how you&rsquo;d say it</h3>
+          <p>No amount field, no bank dropdown. One sentence is the whole form.</p>
+          <div class="talk">
+            <p class="you"><span class="sr">You: </span>Hi</p>
+            <p class="bot"><span class="sr">3rike Pay: </span>What would you like to do?</p>
+            <p class="you"><span class="sr">You: </span>Send 5k to 1234567890 GTBank</p>
+          </div>
+          <p class="note">One line, any Nigerian bank</p>
+        </li>
+        <li class="step">
+          <div class="step-num"><b>2</b><span>Confirm</span></div>
+          <h3>See the name before you send</h3>
+          <p>3rike Pay resolves the account and shows you who you&rsquo;re about to pay.</p>
+          <div class="talk">
+            <p class="bot"><span class="sr">3rike Pay: </span>Confirm transfer:
+Amount: ₦5,000.00
+Recipient: ADAEZE OKONKWO
+Bank: GTBank</p>
+            <p class="you"><span class="sr">You: </span>Yes, send it</p>
+          </div>
+          <p class="note">Nothing moves until you tap</p>
+        </li>
+        <li class="step">
+          <div class="step-num"><b>3</b><span>Done</span></div>
+          <h3>A receipt, not a spinner</h3>
+          <p>The money moves on the NIP rails and the reference lands in the thread.</p>
+          <div class="talk">
+            <p class="bot"><span class="sr">3rike Pay: </span>Transfer of ₦5,000.00 to ADAEZE OKONKWO initiated!</p>
+            <p class="bot"><span class="sr">3rike Pay: </span>Transfer complete
+Amount: ₦5,000.00
+Reference: TRF-8C41E2</p>
+          </div>
+          <p class="note">Every transfer gets a reference</p>
+        </li>
+      </ol>
+    </div></div>
+  </section>
+
+  <section id="banks" aria-labelledby="banks-title">
+    <div class="wrap"><div class="inner">
+      <div class="head">
+        <h2 class="statement" id="banks-title">Every bank on the NIP network.</h2>
+        <p class="lede">Banks, microfinance banks and wallets. Short names work too: type gtb, zenith or opay. Press a name to put it in your sentence.</p>
+      </div>
+      <ul class="banks" id="bank-list" aria-label="Banks you can send to">
+        <li><button type="button" data-bank="GTBank" aria-pressed="true">GTBank</button></li>
+        <li><button type="button" data-bank="Access Bank" aria-pressed="false">Access Bank</button></li>
+        <li><button type="button" data-bank="Zenith Bank" aria-pressed="false">Zenith Bank</button></li>
+        <li><button type="button" data-bank="First Bank" aria-pressed="false">First Bank</button></li>
+        <li><button type="button" data-bank="UBA" aria-pressed="false">UBA</button></li>
+        <li><button type="button" data-bank="Opay" aria-pressed="false">Opay</button></li>
+        <li><button type="button" data-bank="PalmPay" aria-pressed="false">PalmPay</button></li>
+        <li><button type="button" data-bank="Kuda" aria-pressed="false">Kuda</button></li>
+        <li><button type="button" data-bank="Moniepoint" aria-pressed="false">Moniepoint</button></li>
+        <li><button type="button" data-bank="Fidelity Bank" aria-pressed="false">Fidelity Bank</button></li>
+        <li><button type="button" data-bank="Union Bank" aria-pressed="false">Union Bank</button></li>
+        <li><button type="button" data-bank="Sterling Bank" aria-pressed="false">Sterling Bank</button></li>
+        <li><button type="button" data-bank="Wema Bank" aria-pressed="false">Wema Bank</button></li>
+        <li><button type="button" data-bank="Ecobank" aria-pressed="false">Ecobank</button></li>
+        <li><button type="button" data-bank="Stanbic IBTC" aria-pressed="false">Stanbic IBTC</button></li>
+        <li><button type="button" data-bank="Polaris Bank" aria-pressed="false">Polaris Bank</button></li>
+        <li><button type="button" data-bank="Providus Bank" aria-pressed="false">Providus Bank</button></li>
+        <li><button type="button" data-bank="Keystone Bank" aria-pressed="false">Keystone Bank</button></li>
+        <li><button type="button" data-bank="Heritage Bank" aria-pressed="false">Heritage Bank</button></li>
+        <li><button type="button" data-bank="Unity Bank" aria-pressed="false">Unity Bank</button></li>
+        <li><button type="button" data-bank="Safe Haven MFB" aria-pressed="false">Safe Haven MFB</button></li>
+        <li><button type="button" data-bank="Diamond Bank" aria-pressed="false">Diamond Bank</button></li>
+      </ul>
+    </div></div>
+  </section>
+
+  <section id="features" aria-labelledby="features-title">
+    <div class="wrap"><div class="inner">
+      <div class="head">
+        <h2 class="statement" id="features-title">Everything happens <span class="hl">where you already are.</span></h2>
+        <p class="lede">Each line on the left is a message you could send right now. On the right is what the thread sends back.</p>
+      </div>
+      <div class="rows">
+        <div class="rows-head" aria-hidden="true"><span>You type</span><span>What comes back</span></div>
+        <article class="row">
+          <p class="typed"><span class="sr">You type: </span>Send 5k to 1234567890 GTBank</p>
+          <div>
+            <h3>To any bank, by name or by number.</h3>
+            <p class="back">Type the amount, the account and the bank in one line. Every institution on the NIP network is reachable: banks, microfinance banks and wallets like Opay, PalmPay and Moniepoint.</p>
+          </div>
+        </article>
+        <article class="row">
+          <p class="typed"><span class="sr">You type: </span>balance</p>
+          <div>
+            <h3>One word, both balances.</h3>
+            <p class="back">Your 3rike wallet and the bank account issued to you when you verified, returned together. No dashboard to open.</p>
+          </div>
+        </article>
+        <article class="row">
+          <p class="typed"><span class="sr">You type: </span>Hi</p>
+          <div>
+            <h3>A real account number, in two minutes.</h3>
+            <p class="back">Verify with your NIN or BVN inside an encrypted WhatsApp Flow and a Nigerian bank account is issued to you in the thread.</p>
+          </div>
+        </article>
+        <article class="row" id="stocks">
+          <p class="typed"><span class="sr">You type: </span>buy 6000 of tesla</p>
+          <div>
+            <h3>Invest in stocks, still in WhatsApp. <span class="tag">Coming soon</span></h3>
+            <p class="back">Buy shares of companies you know with your naira balance. You see the exact cost first, and nothing is charged until you say yes.</p>
+            <p class="small">Tokenized stocks: a digital certificate that tracks the share, not the share itself.</p>
+          </div>
+        </article>
+      </div>
+    </div></div>
+  </section>
+
+  <section id="safety" aria-labelledby="safety-title">
+    <div class="wrap"><div class="inner">
+      <div class="head">
+        <h2 class="statement" id="safety-title"><span class="hl">Boring</span> where it counts.</h2>
+        <p class="lede">A chat interface should not mean a casual one. Four things stand between a stranger and your money, and each one is a named mechanism.</p>
+      </div>
+      <ul class="safe">
+        <li>
+          <h3>Identity is verified before money moves</h3>
+          <p>Every account starts with an 11-digit NIN or BVN check and a one-time code sent to the phone number registered against that ID.</p>
+          <span class="tag">NIN / BVN + OTP</span>
+        </li>
+        <li>
+          <h3>Your ID never travels in a chat message</h3>
+          <p>Verification happens inside an encrypted WhatsApp Flow. It is a sealed form, not a message in the thread anyone could scroll back to.</p>
+          <span class="tag">WhatsApp Flow</span>
+        </li>
+        <li>
+          <h3>Your PIN is hashed, never stored</h3>
+          <p>PINs are hashed with bcrypt before they touch the database. Nobody at 3rike can read yours back: not support, not an engineer.</p>
+          <span class="tag">bcrypt, cost 10</span>
+        </li>
+        <li>
+          <h3>Attempts are rate limited</h3>
+          <p>PIN entry and every sensitive endpoint sit behind per-device limits, so a stolen phone number cannot be brute-forced.</p>
+          <span class="tag">60 attempts / 15 min</span>
+        </li>
+      </ul>
+    </div></div>
+  </section>
+
+  <section id="questions" aria-labelledby="questions-title">
+    <div class="wrap"><div class="inner faq">
+      <h2 class="statement" id="questions-title">Questions</h2>
+      <div class="faq-list">
+        <details>
+          <summary>Do I need to download anything?</summary>
+          <p>No. 3rike Pay runs entirely inside WhatsApp. If you have WhatsApp, you already have everything you need.</p>
+        </details>
+        <details>
+          <summary>Which banks can I send to?</summary>
+          <p>Every institution on the NIP network: the commercial banks, the microfinance banks, and wallets like Opay, PalmPay, Kuda and Moniepoint. Short names work: type gtb, zenith or opay.</p>
+        </details>
+        <details>
+          <summary>How much can I send?</summary>
+          <p>Between ₦100 and ₦1,000,000 per transfer.</p>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <p>Transfers carry the standard processing charge from our payment partner, shown on the receipt. There is no 3rike fee on a personal transfer.</p>
+        </details>
+        <details>
+          <summary>What happens if I lose my phone?</summary>
+          <p>Nothing moves without your PIN, and your PIN is hashed so it cannot be read out of our database. Contact support and we will lock the account.</p>
+        </details>
+      </div>
+    </div></div>
+  </section>
+</main>
+
+<footer class="close">
+  <div class="wrap">
+    <h2>Your bank is one message away.</h2>
+    <p class="lede">Say hi and 3rike Pay will walk you through it. Two minutes to an account, and then you never open a banking app again.</p>
+    <div class="close-act">
+      <a class="pill big light" href="https://wa.me/2348109379285?text=Hi" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+      <span>No download. No forms. Works on the phone you already have.</span>
+    </div>
+    <div class="foot">
+      <a class="brand" href="#top" aria-label="3rike Pay, back to top">
+        <img src="assets/3rike-logo.png" alt="" width="556" height="164">
+        <span>Pay</span>
+      </a>
+      <span>WhatsApp +234 810 937 9285</span>
+      <span>support@3rike.xyz</span>
+      <span>X @3rike_</span>
+      <span class="legal">© 2026 3rike Pay. General information, not financial advice.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var WA = 'https://wa.me/2348109379285?text=';
+  var MIN = 100, MAX = 1000000;
+
+  /* The six phrasings the bot reads the same way (web/src/components/sections/Language.tsx). */
+  var PHRASES = [
+    'Send 5k to 1234567890 GTBank',
+    'send 5000 to 1234567890 gtb',
+    'transfer five thousand to 1234567890 guaranty trust',
+    '1234567890 opay 5k',
+    'pay 5k to 1234567890 moniepoint',
+    'send ₦5,000 to 1234567890 zenith'
+  ];
+
+  /* ---------------------------------------------------------- parser */
+  var BANKS = [
+    ['GTBank', ['guaranty trust bank', 'guaranty trust', 'gt bank', 'gtbank', 'gtb']],
+    ['Access Bank', ['access bank', 'access']],
+    ['Zenith Bank', ['zenith bank', 'zenith']],
+    ['First Bank', ['first bank', 'firstbank', 'fbn']],
+    ['UBA', ['united bank for africa', 'uba']],
+    ['Opay', ['opay']],
+    ['PalmPay', ['palmpay', 'palm pay']],
+    ['Kuda', ['kuda bank', 'kuda']],
+    ['Moniepoint', ['moniepoint', 'monie point']],
+    ['Fidelity Bank', ['fidelity bank', 'fidelity']],
+    ['Union Bank', ['union bank', 'union']],
+    ['Sterling Bank', ['sterling bank', 'sterling']],
+    ['Wema Bank', ['wema bank', 'wema']],
+    ['Ecobank', ['ecobank', 'eco bank']],
+    ['Stanbic IBTC', ['stanbic ibtc', 'stanbic', 'ibtc']],
+    ['Polaris Bank', ['polaris bank', 'polaris']],
+    ['Providus Bank', ['providus bank', 'providus']],
+    ['Keystone Bank', ['keystone bank', 'keystone']],
+    ['Heritage Bank', ['heritage bank', 'heritage']],
+    ['Unity Bank', ['unity bank', 'unity']],
+    ['Safe Haven MFB', ['safe haven mfb', 'safe haven', 'safehaven']],
+    ['Diamond Bank', ['diamond bank', 'diamond']]
+  ];
+  var ALIASES = [];
+  var ALIAS_BANK = {};
+  BANKS.forEach(function (b) {
+    b[1].forEach(function (a) { ALIASES.push(a); ALIAS_BANK[a] = b[0]; });
+  });
+  ALIASES.sort(function (a, b) { return b.length - a.length; });
+  var BANK_RE = new RegExp('(^|[^a-z0-9])(' + ALIASES.map(function (a) { return a.replace(/ /g, '\\s+'); }).join('|') + ')(?![a-z0-9])');
+
+  var NUMWORD = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  var WORDS = Object.keys(NUMWORD).concat(['hundred', 'thousand', 'million']);
+  var WORD_SRC = '(^|[^a-z0-9])((?:(?:' + WORDS.join('|') + ')(?![a-z0-9])(?:[\\s-]+(?:and[\\s-]+)?)?)+)';
+  var NUM_SRC = '(₦\\s?|ngn\\s?|n(?=\\d))?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)(k|m|\\s?(?:thousand|million))?';
+
+  function findAccount(text) {
+    var m = /(^|\D)(\d{10})(?!\d)/.exec(text);
+    if (!m) return null;
+    var start = m.index + m[1].length;
+    return { role: 'account', start: start, end: start + 10, value: m[2] };
+  }
+
+  function findBank(lower) {
+    var m = BANK_RE.exec(lower);
+    if (m) {
+      var start = m.index + m[1].length;
+      return { role: 'bank', start: start, end: start + m[2].length, value: ALIAS_BANK[m[2].replace(/\s+/g, ' ')] };
+    }
+    /* A name still being typed at the end of the sentence counts once three letters are down, so the stroke does not flicker. */
+    var best = null;
+    ALIASES.forEach(function (alias) {
+      for (var len = Math.min(alias.length - 1, lower.length); len >= 3; len--) {
+        if (lower.slice(-len) !== alias.slice(0, len)) continue;
+        var start = lower.length - len;
+        if (start === 0 || /[^a-z0-9]/.test(lower.charAt(start - 1))) {
+          if (!best || len > best.len) best = { len: len, start: start, bank: ALIAS_BANK[alias] };
+        }
+        break;
+      }
+    });
+    return best ? { role: 'bank', start: best.start, end: lower.length, value: best.bank } : null;
+  }
+
+  function overlaps(a, b, spans) {
+    return spans.some(function (s) { return s && a < s.end && b > s.start; });
+  }
+
+  function findAmount(lower, spans) {
+    var best = null, m;
+    var num = new RegExp(NUM_SRC, 'g');
+    while ((m = num.exec(lower))) {
+      if (!m[0]) { num.lastIndex++; continue; }
+      var start = m.index, end = start + m[0].length;
+      var prefix = m[1] || '';
+      if (prefix === 'n' && start > 0 && /[a-z0-9]/.test(lower.charAt(start - 1))) { start += 1; prefix = ''; }
+      var prev = start > 0 ? lower.charAt(start - 1) : '';
+      var next = end < lower.length ? lower.charAt(end) : '';
+      if (/[a-z0-9]/.test(prev) || /[a-z0-9]/.test(next)) continue;
+      var digits = m[2].replace(/,/g, '');
+      if (!prefix && !m[3] && /^\d+$/.test(m[2]) && m[2].length >= 8) continue;
+      if (overlaps(start, end, spans)) continue;
+      var value = parseFloat(digits);
+      var suffix = (m[3] || '').trim();
+      if (suffix === 'k' || suffix === 'thousand') value *= 1e3;
+      if (suffix === 'm' || suffix === 'million') value *= 1e6;
+      best = { role: 'amount', start: start, end: end, value: value };
+      break;
+    }
+    var words = new RegExp(WORD_SRC, 'g');
+    while ((m = words.exec(lower))) {
+      var wStart = m.index + m[1].length;
+      var raw = m[2].replace(/[\s-]+$/, '').replace(/[\s-]+and$/, '');
+      var wEnd = wStart + raw.length;
+      if (overlaps(wStart, wEnd, spans)) continue;
+      if (best && best.start <= wStart) break;
+      var total = 0, cur = 0;
+      raw.split(/[\s-]+/).forEach(function (w) {
+        if (w === 'and' || !w) return;
+        if (w === 'hundred') cur = (cur || 1) * 100;
+        else if (w === 'thousand') { total += (cur || 1) * 1e3; cur = 0; }
+        else if (w === 'million') { total += (cur || 1) * 1e6; cur = 0; }
+        else cur += NUMWORD[w];
+      });
+      best = { role: 'amount', start: wStart, end: wEnd, value: total + cur };
+      break;
+    }
+    return best;
+  }
+
+  function parse(text) {
+    var lower = text.toLowerCase();
+    var account = findAccount(text);
+    var bank = findBank(lower);
+    var amount = findAmount(lower, [account, bank]);
+    var marks = [amount, account, bank].filter(Boolean).sort(function (a, b) { return a.start - b.start; });
+    return { amount: amount, account: account, bank: bank, marks: marks };
+  }
+
+  var money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function naira(v) { return '₦' + money.format(v); }
+
+  /* ---------------------------------------------------------- the field */
+  var box = document.getElementById('say-box');
+  var mirror = document.getElementById('say-mirror');
+  var strokes = document.getElementById('say-strokes');
+  var caret = document.getElementById('say-caret');
+  var ta = document.getElementById('say');
+  var send = document.getElementById('send');
+  var statusEl = document.getElementById('say-status');
+  var statusText = document.getElementById('say-status-text');
+  var cells = { amount: document.getElementById('c-amount'), account: document.getElementById('c-account'), bank: document.getElementById('c-bank') };
+  var bankButtons = Array.prototype.slice.call(document.querySelectorAll('#bank-list button'));
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var metrics = { asc: 0.93, desc: 0.24, cap: 0.7 };
+  var nodes = [];           /* the mirror's text nodes, with the offsets they cover */
+  var shownText = '';
+  var shownMarks = [];
+  var strokeEls = {};
+  var caretState = null;    /* { offset, block, solid } or null */
+
+  function measureFont() {
+    try {
+      var c = document.createElement('canvas').getContext('2d');
+      c.font = '600 200px "Schibsted Grotesk"';
+      var m = c.measureText('H');
+      if (m.fontBoundingBoxAscent) {
+        metrics = { asc: m.fontBoundingBoxAscent / 200, desc: m.fontBoundingBoxDescent / 200, cap: m.actualBoundingBoxAscent / 200 };
+      }
+    } catch (e) { /* keep the defaults */ }
+  }
+
+  function buildMirror(text, marks) {
+    mirror.textContent = '';
+    nodes = [];
+    var frag = document.createDocumentFragment();
+    var pos = 0;
+    function push(str, role, start) {
+      var tn = document.createTextNode(str);
+      if (role) {
+        var span = document.createElement('span');
+        span.setAttribute('data-role', role);
+        span.appendChild(tn);
+        frag.appendChild(span);
+      } else frag.appendChild(tn);
+      nodes.push({ node: tn, start: start, end: start + str.length });
+    }
+    marks.forEach(function (mk) {
+      if (mk.start > pos) push(text.slice(pos, mk.start), null, pos);
+      push(text.slice(mk.start, mk.end), mk.role, mk.start);
+      pos = mk.end;
+    });
+    if (pos < text.length) push(text.slice(pos), null, pos);
+    if (!text.length) {
+      var ph = document.createElement('span');
+      ph.className = 'ph';
+      ph.textContent = PHRASES[0];
+      frag.appendChild(ph);
+    }
+    mirror.appendChild(frag);
+  }
+
+  function fontSize() { return parseFloat(getComputedStyle(box).fontSize) || 40; }
+
+  function drawStrokes() {
+    var fs = fontSize();
+    var origin = box.getBoundingClientRect();
+    var seen = {};
+    shownMarks.forEach(function (mk) {
+      var span = mirror.querySelector('[data-role="' + mk.role + '"]');
+      if (!span || !span.firstChild) return;
+      var range = document.createRange();
+      range.selectNodeContents(span);
+      var rects = Array.prototype.filter.call(range.getClientRects(), function (r) { return r.width > 1; });
+      rects.forEach(function (r, i) {
+        var key = mk.role + ':' + i;
+        seen[key] = true;
+        var el = strokeEls[key];
+        if (!el) {
+          el = document.createElement('i');
+          el.className = 'stroke stroke-' + mk.role + (reduced ? '' : ' wipe');
+          strokes.appendChild(el);
+          strokeEls[key] = el;
+        }
+        var base = r.top - origin.top + metrics.asc * fs;
+        el.style.left = (r.left - origin.left - 0.07 * fs) + 'px';
+        el.style.top = (base - (metrics.cap + 0.09) * fs) + 'px';
+        el.style.width = (r.width + 0.15 * fs) + 'px';
+        el.style.height = ((metrics.cap + 0.23) * fs) + 'px';
+        if (i === 0) {
+          var lkey = mk.role + ':label';
+          seen[lkey] = true;
+          var label = strokeEls[lkey];
+          if (!label) {
+            label = document.createElement('span');
+            label.className = 'say-label';
+            label.textContent = mk.role;
+            strokes.appendChild(label);
+            strokeEls[lkey] = label;
+          }
+          label.style.left = (r.left - origin.left) + 'px';
+          label.style.top = (base + 0.235 * fs) + 'px';
+        }
+      });
+    });
+    Object.keys(strokeEls).forEach(function (key) {
+      if (!seen[key]) { strokeEls[key].remove(); delete strokeEls[key]; }
+    });
+  }
+
+  function rectAt(offset) {
+    if (!nodes.length) return null;
+    var useLeft = offset <= 0;
+    var target = useLeft ? 0 : Math.min(offset, shownText.length) - 1;
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (target >= n.start && target < n.end) {
+        var range = document.createRange();
+        range.setStart(n.node, target - n.start);
+        range.setEnd(n.node, target - n.start + 1);
+        var rects = range.getClientRects();
+        var r = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
+        return { x: useLeft ? r.left : r.right, top: r.top };
+      }
+    }
+    return null;
+  }
+
+  function drawCaret() {
+    if (!caretState) { caret.hidden = true; return; }
+    var fs = fontSize();
+    var origin = box.getBoundingClientRect();
+    var at = rectAt(caretState.offset);
+    var x, top;
+    if (at) { x = at.x - origin.left; top = at.top - origin.top; }
+    else {
+      var lh = parseFloat(getComputedStyle(box).lineHeight) || fs * 1.2;
+      x = 0; top = (lh - (metrics.asc + metrics.desc) * fs) / 2;
+    }
+    var block = caretState.block;
+    caret.hidden = false;
+    caret.classList.toggle('solid', !!caretState.solid);
+    caret.style.left = (x + (block ? 0.07 * fs : -0.01 * fs)) + 'px';
+    caret.style.top = (top + (metrics.asc - metrics.cap - 0.02) * fs) + 'px';
+    caret.style.width = (block ? 0.44 * fs : Math.max(3, 0.06 * fs)) + 'px';
+    caret.style.height = ((metrics.cap + 0.04) * fs) + 'px';
+  }
+
+  function paint(text, marks) {
+    shownText = text;
+    shownMarks = marks;
+    buildMirror(text, marks);
+    drawStrokes();
+    drawCaret();
+  }
+
+  function byRole(marks) {
+    var out = {};
+    marks.forEach(function (m) { out[m.role] = m; });
+    return out;
+  }
+
+  function fillCells(marks) {
+    var r = byRole(marks);
+    var values = {
+      amount: r.amount ? naira(r.amount.value) : null,
+      account: r.account ? r.account.value : null,
+      bank: r.bank ? r.bank.value : null
+    };
+    Object.keys(cells).forEach(function (role) {
+      var v = values[role];
+      cells[role].textContent = v || 'waiting';
+      cells[role].classList.toggle('waiting', !v);
+    });
+    bankButtons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(!!values.bank && b.getAttribute('data-bank') === values.bank));
+    });
+  }
+
+  function setStatus(kind, text) {
+    if (statusEl.getAttribute('data-kind') === kind && statusText.textContent === text) return;
+    statusEl.setAttribute('data-kind', kind);
+    statusText.textContent = text;
+  }
+
+  function judge(text, marks) {
+    var r = byRole(marks);
+    if (r.amount && r.amount.value < MIN) return ['hint', 'The smallest transfer is ₦100.'];
+    if (r.amount && r.amount.value > MAX) return ['hint', 'The largest single transfer is ₦1,000,000.'];
+    if (r.amount && r.account && r.bank) return ['ready', 'Ready'];
+    var missing = [];
+    if (!r.amount) missing.push('an amount');
+    if (!r.account) missing.push('a 10-digit account number');
+    if (!r.bank) missing.push('a bank');
+    var list = missing.length > 1 ? missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1] : missing[0];
+    if (!text.trim()) return ['need', 'Type ' + list + '.'];
+    if (missing.length === 3) return ['need', 'Nothing understood yet. It needs ' + list + '.'];
+    return ['need', 'Still needed: ' + list + '.'];
+  }
+
+  /* ---------------------------------------------------------- the loop: type, hold, erase, next */
+  var mode = reduced ? 'still' : 'loop';
+  var idx = 0, typed = PHRASES[0].length, phase = 'hold', timer = 0, visible = true;
+  var PARSED = PHRASES.map(parse);
+
+  function loopPaint() {
+    var phrase = PHRASES[idx];
+    var text = phrase.slice(0, typed);
+    var marks = PARSED[idx].marks.filter(function (m) { return m.end <= typed; });
+    ta.value = text;
+    caretState = { offset: typed, block: true, solid: phase !== 'hold' };
+    paint(text, marks);
+    fillCells(marks);
+    send.href = WA + encodeURIComponent(phrase);
+    if (marks.length === 3) setStatus('ready', 'Ready');
+    else setStatus('quiet', '');
+  }
+
+  function later(ms) { timer = window.setTimeout(step, ms); }
+
+  function step() {
+    if (mode !== 'loop') return;
+    if (!visible || document.hidden) { later(600); return; }
+    if (phase === 'hold') { phase = 'erase'; }
+    if (phase === 'erase') {
+      typed = Math.max(0, typed - 2);
+      loopPaint();
+      if (typed === 0) { phase = 'gap'; later(420); } else later(16);
+      return;
+    }
+    if (phase === 'gap') { idx = (idx + 1) % PHRASES.length; phase = 'type'; }
+    if (phase === 'type') {
+      typed += 1;
+      if (typed >= PHRASES[idx].length) {
+        typed = PHRASES[idx].length;
+        phase = 'hold';
+        loopPaint();
+        later(2900);
+      } else {
+        loopPaint();
+        later(44 + Math.random() * 56);
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------- the visitor's own typing */
+  var statusTimer = 0;
+
+  function userPaint(now) {
+    var text = ta.value;
+    if (/[\r\n]/.test(text)) {
+      var at = ta.selectionStart;
+      text = text.replace(/[\r\n]+/g, ' ');
+      ta.value = text;
+      ta.setSelectionRange(at, at);
+    }
+    ta.scrollTop = 0;
+    var p = parse(text);
+    syncCaret(false);
+    paint(text, p.marks);
+    fillCells(p.marks);
+    send.href = WA + encodeURIComponent(text.trim() || 'Hi');
+    window.clearTimeout(statusTimer);
+    var verdict = judge(text, p.marks);
+    if (now) setStatus(verdict[0], verdict[1]);
+    else statusTimer = window.setTimeout(function () { setStatus(verdict[0], verdict[1]); }, 320);
+  }
+
+  function syncCaret(draw) {
+    if (mode !== 'user') return;
+    if (document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) caretState = null;
+    else caretState = { offset: ta.selectionStart, block: ta.selectionStart >= ta.value.length, solid: false };
+    if (draw !== false) drawCaret();
+  }
+
+  function takeOver() {
+    if (mode === 'user') return;
+    window.clearTimeout(timer);
+    mode = 'user';
+    box.classList.remove('intro');
+    ta.value = PHRASES[idx];
+    userPaint(true);
+  }
+
+  var pointerFocus = false;
+  ta.addEventListener('pointerdown', function () { pointerFocus = true; takeOver(); });
+  ta.addEventListener('focus', function () {
+    takeOver();
+    if (!pointerFocus) { var end = ta.value.length; ta.setSelectionRange(end, end); }
+    pointerFocus = false;
+    syncCaret();
+  });
+  ta.addEventListener('blur', function () { syncCaret(); });
+  ta.addEventListener('input', function () { takeOver(); userPaint(false); });
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); send.click(); }
+  });
+  ['keyup', 'click', 'select'].forEach(function (name) { ta.addEventListener(name, function () { syncCaret(); }); });
+  document.addEventListener('selectionchange', function () { if (document.activeElement === ta) syncCaret(); });
+
+  /* A bank pressed further down the page goes into the sentence. */
+  bankButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var name = b.getAttribute('data-bank');
+      takeOver();
+      var text = ta.value;
+      var p = parse(text);
+      if (p.bank) text = text.slice(0, p.bank.start) + name + text.slice(p.bank.end);
+      else if (text.trim()) text = text.replace(/\s+$/, '') + ' ' + name;
+      else text = 'Send 5k to 1234567890 ' + name;
+      ta.value = text;
+      Object.keys(strokeEls).forEach(function (key) {
+        if (key.indexOf('bank') === 0) { strokeEls[key].remove(); delete strokeEls[key]; }
+      });
+      userPaint(true);
+      document.getElementById('top').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
+  /* ---------------------------------------------------------- start */
+  function repaint() { drawStrokes(); drawCaret(); }
+
+  measureFont();
+  if (mode === 'loop') loopPaint();
+  else { paint(PHRASES[0], PARSED[0].marks); fillCells(PARSED[0].marks); }
+
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('600 80px "Schibsted Grotesk"').then(function () { measureFont(); repaint(); });
+    document.fonts.ready.then(function () { measureFont(); repaint(); });
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(repaint).observe(box);
+  else window.addEventListener('resize', repaint);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; }).observe(box);
+  }
+  window.setTimeout(function () { box.classList.remove('intro'); }, 1400);
+  if (mode === 'loop') later(3600);
+})();
+</script>
+</body>
+</html>

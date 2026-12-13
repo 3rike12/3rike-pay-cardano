@@ -1,0 +1,14 @@
+# Never upload secrets, backups or things the website build does not need.
+.env
+.env.*
+!.env.example
+secrets/
+backups/
+.git/
+node_modules/
+web/node_modules/
+web/dist/
+dist/
+demo/
+contracts/target/
+tests/

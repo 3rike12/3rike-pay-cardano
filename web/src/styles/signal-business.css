@@ -1,0 +1,574 @@
+/* The business page: the chat as a till.
+   Shares the Signal ground, type and buttons from signal.css. Everything here is
+   prefixed sgb- and scoped under .sg. Scroll effects read --p / --t, which the
+   shared motion engine sets; without it every var falls back to the finished state. */
+
+/* ------------------------------------------------------------------ the till's display */
+.sg .sgb-track {
+  position: relative;
+  height: 300vh;
+}
+.sg .sgb-stage {
+  --sgb-board-h: clamp(140px, min(28svh, 24vw), 320px);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 55% at 50% 118%, rgba(255, 198, 43, 0.11), transparent 62%),
+    var(--bg);
+}
+.sg .sgb-beats {
+  position: absolute;
+  inset: 76px 0 calc(var(--sgb-board-h) + 46px) 0;
+  display: grid;
+  place-items: center;
+}
+.sg .sgb-beat {
+  grid-area: 1 / 1;
+  display: grid;
+  justify-items: center;
+  gap: clamp(16px, 2.8svh, 30px);
+  width: min(100%, 1100px);
+  padding: 0 var(--pad);
+  text-align: center;
+  opacity: calc(var(--in, 0) * (1 - var(--out, 0)));
+  transform: translateY(calc((1 - var(--in, 0)) * 28px - var(--out, 0) * 28px)) scale(calc(1 + var(--out, 0) * 0.06));
+  filter: blur(calc(var(--out, 0) * 10px));
+  pointer-events: none;
+}
+.sg .sgb-beat[data-live] {
+  pointer-events: auto;
+}
+.sg .sgb-display {
+  font-size: clamp(2.5rem, min(6vw, 10.5svh), 5.4rem);
+}
+.sg .sgb-beat p {
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.45vw, 1.25rem);
+  line-height: 1.5;
+  max-width: 50ch;
+}
+.sg .sgb-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 6px 11px;
+  border: 1px solid rgba(255, 198, 43, 0.35);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--lamp);
+  background: rgba(255, 198, 43, 0.06);
+}
+.sg .sgb-where i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 10px rgba(255, 198, 43, 0.8);
+}
+.sg .sgb-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(2px, 0.8svh, 8px);
+}
+
+.sg .sgb-readout {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sgb-board-h) + 12px);
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--wrap);
+  height: 22px;
+}
+.sg .sgb-readout span {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.sg .sgb-readout b {
+  font-weight: 500;
+  color: var(--lamp);
+  white-space: nowrap;
+}
+.sg .sgb-readout i {
+  font-style: normal;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg .sgb-stage[data-state="0"] .sgb-readout [data-s="0"],
+.sg .sgb-stage[data-state="1"] .sgb-readout [data-s="1"],
+.sg .sgb-stage[data-state="2"] .sgb-readout [data-s="2"] {
+  opacity: 1;
+}
+.sg .sgb-stage canvas.sg-board {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--sgb-board-h);
+  border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ order to settled */
+.sg .sgb-steps {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(56px, 8vw, 104px);
+  display: grid;
+}
+.sg .sgb-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 0 clamp(20px, 4vw, 64px);
+  align-items: start;
+  padding-bottom: clamp(56px, 8vw, 112px);
+}
+.sg .sgb-step:last-child {
+  padding-bottom: 0;
+}
+/* The rail between two steps: a hairline, and a lamp that runs down it as you read. */
+.sg .sgb-step::before,
+.sg .sgb-step::after {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 44px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line-2);
+}
+.sg .sgb-step::after {
+  left: 16px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--lamp);
+  box-shadow: 0 0 14px rgba(255, 198, 43, 0.55);
+  transform-origin: top;
+  transform: scaleY(clamp(0, calc((var(--t, 1) - 0.3) * 2.6), 1));
+}
+.sg .sgb-step:last-child::before,
+.sg .sgb-step:last-child::after {
+  display: none;
+}
+.sg .sgb-num {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  /* Lights late and quickly, so the number is never a muddy half-tone for long. */
+  --lit: clamp(0, calc((var(--p, 1) - 0.6) * 5), 1);
+  border: 1px solid color-mix(in srgb, var(--lamp) calc(var(--lit) * 100%), var(--line-2));
+  background: color-mix(in srgb, var(--lamp) calc(var(--lit) * 100%), var(--bg));
+  color: color-mix(in srgb, #0b0b0a calc(var(--lit) * 100%), var(--ink));
+  box-shadow: 0 0 calc(var(--lit) * 22px) rgba(255, 198, 43, 0.45);
+}
+.sg .sgb-say {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-top: 6px;
+}
+.sg .sgb-label {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--lamp);
+}
+.sg .sgb-say h3 {
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  max-width: 16ch;
+}
+.sg .sgb-say p {
+  color: var(--muted);
+  font-size: 1rem;
+  max-width: 38ch;
+}
+.sg .sgb-thread {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 30rem;
+  justify-self: end;
+}
+.sg .sgb-msg {
+  border-radius: 18px;
+  padding: 13px 16px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  max-width: min(100%, 25rem);
+}
+.sg .sgb-msg.sgb-you {
+  justify-self: end;
+  background: var(--ink);
+  color: #0b0b0a;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  border-bottom-right-radius: 5px;
+}
+.sg .sgb-msg.sgb-bot {
+  justify-self: start;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-bottom-left-radius: 5px;
+}
+.sg .sgb-msg code {
+  display: block;
+  margin-top: 8px;
+  color: var(--lamp);
+}
+.sg .sgb-msg b {
+  font-weight: 560;
+}
+.sg .sgb-msg dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 0;
+  margin-top: 10px;
+  font-size: 0.875rem;
+}
+.sg .sgb-msg dt {
+  color: var(--muted);
+  padding-right: 18px;
+}
+.sg .sgb-msg dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sg .sgb-msg .sgb-sum {
+  color: var(--ink);
+  font-weight: 560;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 3px 0;
+}
+.sg .sgb-msg dd.sgb-sum {
+  color: var(--lamp);
+}
+.sg .sgb-choice {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.sg .sgb-paid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sg .sgb-paid i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--go);
+}
+@media (max-width: 900px) {
+  .sg .sgb-step {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 0 18px;
+  }
+  .sg .sgb-thread {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 22px;
+  }
+}
+
+/* ------------------------------------------------------------------ what you put down */
+.sg .sgb-drops {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(48px, 7vw, 96px);
+  display: grid;
+  gap: clamp(10px, 1.6vw, 20px);
+}
+.sg .sgb-drops li {
+  font-size: clamp(1.75rem, 5.6vw, 4.75rem);
+  font-weight: 430;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  color: color-mix(in srgb, var(--faint) calc(var(--p, 1) * 100%), var(--ink));
+}
+/* The strike is a background on the inline box, so it carries on across a line break. */
+.sg .sgb-drops li span {
+  background: linear-gradient(var(--lamp), var(--lamp)) no-repeat 0 58% / calc(var(--p, 1) * 100%) 0.075em;
+  padding: 0 0.06em;
+  margin: 0 -0.06em;
+}
+.sg .sgb-nets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.sg .sgb-nets span {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--lamp);
+  color: #0b0b0a;
+  font-weight: 560;
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+}
+.sg .sgb-nets p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  margin-left: 8px;
+}
+@media (max-width: 700px) {
+  .sg .sgb-nets p {
+    flex-basis: 100%;
+    margin: 6px 0 0;
+  }
+}
+
+/* ------------------------------------------------------------------ ring it up */
+.sg .sgb-pad {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+}
+.sg .sgb-menu {
+  list-style: none;
+  padding: 0;
+  margin-top: 10px;
+  border-top: 1px solid var(--line-2);
+}
+.sg .sgb-menu li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sg .sgb-menu b {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.sg .sgb-each {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sg .sgb-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+}
+.sg .sgb-stepper button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s var(--ease);
+}
+.sg .sgb-stepper button:hover:not(:disabled) {
+  background: var(--lamp);
+  color: #0b0b0a;
+}
+.sg .sgb-stepper button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.sg .sgb-stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sg .sgb-stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 1rem;
+  color: var(--lamp);
+}
+.sg .sgb-typed {
+  display: grid;
+  gap: 8px;
+}
+.sg .sgb-typed span {
+  font-size: 0.8125rem;
+  color: var(--faint);
+}
+.sg .sgb-typed pre {
+  margin: 0;
+  padding: 14px 16px;
+  min-height: 5.6em;
+  border-radius: 16px 16px 5px 16px;
+  background: var(--ink);
+  color: #0b0b0a;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  justify-self: start;
+  min-width: min(100%, 17rem);
+}
+
+.sg .sgb-till {
+  border: 1px solid var(--line-2);
+  border-radius: 22px;
+  background: var(--panel);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 198, 43, 0.06),
+    0 40px 120px -50px rgba(255, 198, 43, 0.28);
+}
+.sg .sgb-till-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  white-space: nowrap;
+  padding: 14px clamp(18px, 2.6vw, 30px);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sg .sgb-till-top span:first-child {
+  color: var(--lamp);
+}
+.sg canvas.sgb-till-board {
+  height: clamp(96px, 11vw, 148px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #080807;
+}
+.sg .sgb-receipt > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 18px clamp(18px, 2.6vw, 30px);
+  border-bottom: 1px solid var(--line);
+}
+.sg .sgb-receipt dt {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.sg .sgb-receipt dt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.sg .sgb-receipt dd {
+  font-size: clamp(1.375rem, 2.3vw, 1.875rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sg .sgb-receipt dd.sgb-open {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+/* The line that matters, lit. */
+.sg .sgb-receipt > .sgb-credit {
+  background: var(--lamp);
+  color: #0b0b0a;
+  border-bottom: 0;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+.sg .sgb-receipt > .sgb-credit dd {
+  font-size: clamp(1.75rem, 3.2vw, 2.625rem);
+  font-weight: 560;
+}
+.sg .sgb-note {
+  padding: 16px clamp(18px, 2.6vw, 30px) 20px;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ close */
+.sg .sgb-finale {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: min(96svh, 880px);
+  padding: clamp(120px, 16vw, 200px) var(--pad);
+  overflow: hidden;
+  text-align: center;
+  border-top: 1px solid var(--line);
+  background:
+    radial-gradient(110% 70% at 50% 112%, rgba(255, 198, 43, 0.1), transparent 62%),
+    var(--bg);
+}
+.sg .sgb-finale canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.sg .sgb-inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: clamp(22px, 3.4svh, 34px);
+}
+.sg .sgb-inner .sg-lede {
+  max-width: 44ch;
+}
+.sg .sgb-number {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg .sgb-beat {
+    transform: none;
+    filter: none;
+  }
+}

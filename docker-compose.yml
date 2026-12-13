@@ -1,0 +1,202 @@
+# 3rike Pay - API + Redis, with an optional Postgres and EC2 HTTPS edge.
+#
+# The app image contains only the API. Vercel serves the website and /pay pages.
+# On EC2, start the `edge` profile to expose Caddy on 80/443; Caddy obtains TLS
+# certificates for API_DOMAIN and proxies requests to the app.
+# Local-only host port publishing is in docker-compose.local.yml.
+#   - Set production variables in .env; see .env.example for the full list.
+#   - Redis runs the durable payment-tracking queue (BullMQ). The API process
+#     hosts the worker, so there is no separate worker container.
+#
+# EC2: configure .env and run `docker compose --profile edge up -d --build`.
+# Use hosted Postgres via DATABASE_URL unless you intend to manage backups and
+# database upgrades on this instance.
+#
+# Local, everything included (API + Redis + Postgres):
+#   cp .env.example .env
+#   # in .env: DATABASE_URL=postgresql://threerike:threerike@postgres:5432/threerike_pay
+#   #          COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml
+#   docker compose --profile local-db up --build
+#
+# Redis is part of this stack (the `redis` service below, with persistence on and
+# eviction off). The app is wired to it by REDIS_URL, set in this file, so you
+# never set it yourself.
+#
+# Required environment: section 1 of .env.example is the minimum
+# (DATABASE_URL, PUBLIC_BASE_URL, the WHATSAPP_* values, RELAY_RECIPIENT,
+# TREASURY_ADDRESS); later sections switch on payouts, the Privy signer and KYC.
+#
+# On boot the app runs `prisma db push`, so DATABASE_URL must point at a
+# database you intend it to change.
+
+services:
+  # Opt-in local database. Production should use a managed Postgres service.
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-threerike}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-threerike}
+      POSTGRES_DB: ${POSTGRES_DB:-threerike_pay}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-threerike}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # The research agent's conversation memory (LangGraph's Postgres checkpointer). A database used ONLY for this,
+  # apart from the ledger: no published port, so only the app can reach it, and its own volume. It holds short chats
+  # and what the agent's tools returned for them (for example a person's holdings), and the app deletes
+  # conversations idle for more than a day. Used by the default research agent (LangGraph); nothing to configure.
+  agent-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agent
+      # Coolify may set SERVICE_PASSWORD_AGENTDB; on EC2 set AGENT_DB_PASSWORD. The database is not
+      # reachable from outside this stack.
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_AGENTDB:-${AGENT_DB_PASSWORD:-change-me-agent-memory}}
+      POSTGRES_DB: agent_memory
+    volumes:
+      - agentdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d agent_memory"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Queue-grade settings: persist jobs to disk so a restart does not lose
+    # in-flight payment checks, and NEVER evict keys (an evicted job is a
+    # payment we would stop watching).
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      agent-db:
+        # Only wait for it to start, never for it to be healthy: the agent falls back to in-memory if this database is
+        # unreachable, so a problem here must never stop payments from starting.
+        condition: service_started
+      postgres:
+        condition: service_healthy
+        required: false # only present with --profile local-db
+    expose:
+      - "3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Wiring only. Everything else comes from your variables.
+      PORT: 3000
+      # Always this stack's Redis; this also turns on the BullMQ payment queue.
+      REDIS_URL: redis://redis:6379
+      # The agent's own memory database (see agent-db above).
+      AGENT_DB_URL: postgresql://agent:${SERVICE_PASSWORD_AGENTDB:-${AGENT_DB_PASSWORD:-change-me-agent-memory}}@agent-db:5432/agent_memory
+      # The research agent runs on LangGraph with conversation memory by default. Set STOCKS_AGENT_ENGINE=custom to go back.
+      STOCKS_AGENT_ENGINE: ${STOCKS_AGENT_ENGINE:-langgraph}
+      # Concordium adult check: with CONCORDIUM_KEY_FILE set, the verifier below is at this address. The app only looks
+      # whether it is set (to switch the check on); the file itself is read by the verifier, not the app.
+      CONCORDIUM_KEY_FILE: ${CONCORDIUM_KEY_FILE:-}
+      CONCORDIUM_VERIFIER_DEFAULT_URL: http://concordium-verifier:8731
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 40s # `prisma db push` runs before the server starts
+
+  # Concordium credential verification service: checks the "I am an adult" proofs and anchors audit records on chain.
+  # It reads its account key from a FILE (private.export, the exported key of a Concordium account holding a little CCD).
+  # Put the file on the server and set CONCORDIUM_KEY_FILE to its absolute path, e.g. /home/ubuntu/concordium/private.export.
+  # Setting it also switches the adult check on in the app. Without it the verifier stops after a few tries and the check
+  # stays off. Not published to the host: only the app reaches it. Testnet only: for mainnet use a mainnet node
+  # (CONCORDIUM_GRPC_ENDPOINT).
+  concordium-verifier:
+    image: concordium/credential-verification-service:0.1.0
+    platform: linux/amd64
+    restart: on-failure:5
+    expose:
+      - "8731"
+    environment:
+      CREDENTIAL_VERIFICATION_SERVICE_NODE_GRPC_ENDPOINT: ${CONCORDIUM_GRPC_ENDPOINT:-http://node.testnet.concordium.com:20000}
+      CREDENTIAL_VERIFICATION_SERVICE_API_ADDRESS: 0.0.0.0:8731
+      CREDENTIAL_VERIFICATION_SERVICE_MONITORING_ADDRESS: 0.0.0.0:8732
+      LOG_LEVEL: info
+      CREDENTIAL_VERIFICATION_SERVICE_ACCOUNT: /keys/private.export
+    volumes:
+      - ${CONCORDIUM_KEY_FILE:-/etc/3rike/concordium/private.export}:/keys/private.export:ro
+
+  # The admin service: a login and a live metrics page, as its own container and its own address (ADMIN_DOMAIN).
+  # Not part of the API: the app serves no admin route at all. It runs the same image with a different command, reads
+  # the app's /metrics over the private network, and is given ONLY what it needs: none of the app's payment, WhatsApp
+  # or wallet keys. Start it with:  docker compose --profile admin --profile edge up -d
+  # Needs in .env: ADMIN_USERNAME, ADMIN_PASSWORD_HASH, ADMIN_SESSION_SECRET (make them with `npm run admin:hash`),
+  # METRICS_TOKEN (shared with the app), and a DNS record for ADMIN_DOMAIN pointing at this host. Left unset, the
+  # container exits at start with a log line naming what is missing (and the rest of the stack is unaffected).
+  admin:
+    build: .
+    profiles: ["admin"]
+    restart: unless-stopped
+    command: ["node", "dist/admin/main.js"]
+    depends_on:
+      app:
+        condition: service_healthy
+    expose:
+      - "4000"
+    environment:
+      NODE_ENV: production
+      ADMIN_PORT: 4000
+      ADMIN_METRICS_URL: http://app:3000/metrics
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+
+  # EC2 ingress. Redis and both databases stay on the private Compose network.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["edge"]
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api-pay.3rike.com}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin-pay.3rike.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  agentdata:
+  caddy_data:
+  caddy_config:

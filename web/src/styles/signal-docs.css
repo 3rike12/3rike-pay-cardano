@@ -1,0 +1,686 @@
+/* Signal: the manual, the legal pages, and the page that isn't there.
+   Reading pages first. The lamp is used the way a line map uses it: the stop
+   you are at is lit, the stops behind you stay on, and everything a person
+   types to the bot is underlined in it. Every class here is sgd-, scoped under .sg. */
+
+.sg .sgd-page {
+  --read-ink: color-mix(in srgb, var(--ink) 80%, var(--bg));
+  padding-top: clamp(120px, 14vw, 168px);
+  padding-bottom: clamp(88px, 10vw, 140px);
+}
+
+/* ------------------------------------------------------------ masthead */
+.sg .sgd-mast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding-bottom: clamp(28px, 4vw, 44px);
+  border-bottom: 1px solid var(--line-2);
+}
+.sg .sgd-mast h1 {
+  font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.sg .sgd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding-bottom: 0.5em;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.sg .sgd-cols {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: clamp(40px, 6vw, 96px);
+  align-items: start;
+  margin-top: clamp(32px, 5vw, 56px);
+}
+
+/* ------------------------------------------------------------ the line of stops */
+.sg .sgd-index {
+  position: sticky;
+  top: 100px;
+}
+.sg .sgd-rail {
+  max-height: calc(100vh - 124px);
+  max-height: calc(100svh - 124px);
+  overflow-y: auto;
+  /* Room for the lit stop's glow and the button's, which the scroll box would otherwise crop. */
+  padding: 6px 22px 30px 22px;
+  margin: -6px -22px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.sg .sgd-stops {
+  position: relative;
+  list-style: none;
+  padding: 0;
+}
+/* The line, and the lit length of it: as far as the stop you are at, plus how
+   far down this page you have read. */
+.sg .sgd-stops::before,
+.sg .sgd-stops::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0;
+  width: 1px;
+}
+.sg .sgd-stops::before {
+  bottom: 0;
+  background: var(--line-2);
+}
+.sg .sgd-stops::after {
+  height: calc((var(--at, 0) + var(--read, 0)) / var(--n, 1) * 100%);
+  background: var(--lamp);
+  box-shadow: 0 0 8px rgba(255, 198, 43, 0.6);
+  transition: height 0.45s var(--ease);
+}
+.sg .sgd-stops a {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0 7px 26px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.sg .sgd-stops a::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 2px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.sg .sgd-stops a:hover {
+  color: var(--ink);
+}
+.sg .sgd-stops a[data-past]::before {
+  background: #8a6c1c;
+  border-color: #8a6c1c;
+}
+.sg .sgd-stops a[aria-current] {
+  color: var(--ink);
+  font-weight: 520;
+}
+.sg .sgd-stops a[aria-current]::before {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  box-shadow:
+    0 0 0 4px rgba(255, 198, 43, 0.16),
+    0 0 12px rgba(255, 198, 43, 0.7);
+}
+.sg .sgd-n {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--faint);
+}
+.sg .sgd-stops a[aria-current] .sgd-n {
+  color: var(--lamp);
+}
+.sg .sgd-open {
+  width: 100%;
+  margin-top: 22px;
+}
+
+/* On a phone the stops fold into one row that says where you are. */
+.sg .sgd-fold {
+  display: none;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.sg .sgd-fold summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+}
+.sg .sgd-fold summary::-webkit-details-marker {
+  display: none;
+}
+.sg .sgd-fold summary::after {
+  content: "+";
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--lamp);
+}
+.sg .sgd-fold[open] summary::after {
+  content: "\2212";
+}
+.sg .sgd-fold small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sg .sgd-fold-at {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 2px;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+.sg .sgd-fold-at .sgd-n {
+  color: var(--lamp);
+}
+.sg .sgd-fold .sgd-stops {
+  margin: 2px 18px 16px;
+}
+
+@media (max-width: 1023px) {
+  .sg .sgd-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .sg .sgd-index {
+    position: static;
+  }
+  .sg .sgd-rail {
+    display: none;
+  }
+  .sg .sgd-fold {
+    display: block;
+  }
+}
+
+/* ------------------------------------------------------------ a section of the manual */
+.sg .sgd-article {
+  min-width: 0;
+  max-width: 44rem;
+}
+.sg .sgd-head {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3vw, 28px);
+}
+/* The platform number: a small board that sweeps to the new section. */
+.sg canvas.sgd-plate {
+  flex: none;
+  display: block;
+  width: 132px;
+  height: 84px;
+  max-width: none;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  filter: drop-shadow(0 0 6px rgba(255, 198, 43, 0.3));
+}
+.sg .sgd-count {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.sg .sgd-head h2 {
+  margin-top: 8px;
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  line-height: 1.05;
+}
+.sg .sgd-lead {
+  margin-top: 28px;
+  font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
+  line-height: 1.65;
+  color: var(--ink);
+}
+.sg .sgd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin-top: 40px;
+}
+.sg .sgd-body > p,
+.sg .sgd-dots li,
+.sg .sgd-steps p {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--read-ink);
+}
+.sg .sgd-page strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.sg .sgd-body h3 {
+  margin-top: 14px;
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+
+/* Anything you would type to the bot. */
+.sg .sgd-cmd {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  padding-bottom: 1px;
+  border-bottom: 2px solid var(--lamp);
+}
+
+.sg .sgd-dots {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sg .sgd-dots li {
+  position: relative;
+  padding-left: 22px;
+}
+.sg .sgd-dots li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.68em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lamp);
+}
+
+.sg .sgd-steps {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.sg .sgd-steps li {
+  display: flex;
+  gap: 16px;
+}
+.sg .sgd-steps li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--lamp);
+  color: #0b0b0a;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.sg .sgd-steps b {
+  display: block;
+  padding-top: 2px;
+  font-size: 1.125rem;
+  font-weight: 520;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+.sg .sgd-steps p {
+  margin-top: 4px;
+  font-size: 1rem;
+}
+
+/* A transcript, on the unlit lamps of the board. */
+.sg .sgd-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(237, 235, 228, 0.07) 1px, transparent 0) 0 0 / 14px 14px,
+    var(--panel);
+}
+.sg .sgd-line {
+  display: flex;
+}
+.sg .sgd-line[data-from="you"] {
+  justify-content: flex-end;
+}
+.sg .sgd-bubble {
+  max-width: min(88%, 30rem);
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 4px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sg .sgd-line[data-from="you"] .sgd-bubble {
+  border-radius: 14px 14px 4px 14px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #0b0b0a;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+.sg .sgd-who {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--faint);
+}
+.sg .sgd-line[data-from="you"] .sgd-who {
+  color: rgba(11, 11, 10, 0.62);
+}
+.sg .sgd-line[data-from="you"] strong {
+  color: inherit;
+}
+
+.sg .sgd-scroll {
+  overflow-x: auto;
+}
+.sg .sgd-table {
+  width: 100%;
+  min-width: 30rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+.sg .sgd-table th {
+  padding: 0 20px 10px 0;
+  border-bottom: 1px solid var(--line-2);
+  vertical-align: bottom;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.sg .sgd-table td {
+  padding: 14px 20px 14px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--read-ink);
+}
+.sg .sgd-table td:first-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+.sg .sgd-table th:last-child,
+.sg .sgd-table td:last-child {
+  padding-right: 0;
+}
+
+/* The arithmetic behind a receipt, lined up so it can be checked. */
+.sg .sgd-ledger {
+  padding: 0 clamp(18px, 2.4vw, 26px);
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.sg .sgd-ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sg .sgd-ledger dt {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.sg .sgd-ledger dd {
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sg .sgd-ledger > div.sgd-total {
+  padding: 18px 0;
+  border-bottom: 0;
+}
+.sg .sgd-total dt {
+  color: var(--ink);
+  font-weight: 520;
+}
+.sg .sgd-total dd {
+  font-family: var(--sans);
+  font-size: 1.5rem;
+  font-weight: 520;
+  letter-spacing: -0.03em;
+  color: var(--lamp);
+}
+
+.sg .sgd-note {
+  padding: 18px 22px 20px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--lamp);
+  border-radius: 4px 16px 16px 4px;
+  background: var(--panel);
+}
+.sg .sgd-note[data-tone="amber"] {
+  border-color: rgba(255, 198, 43, 0.32);
+  border-left-color: var(--lamp);
+  background: rgba(255, 198, 43, 0.07);
+}
+.sg .sgd-note[data-tone="blue"] {
+  border-left-color: var(--muted);
+}
+.sg .sgd-note b {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+.sg .sgd-note p {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--read-ink);
+}
+
+/* Where to go from here. */
+.sg .sgd-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 72px;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
+}
+.sg .sgd-turn a {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 26px 20px 30px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.sg .sgd-turn a span {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.sg .sgd-turn a b {
+  font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  transition: color 0.2s;
+}
+.sg .sgd-turn a:hover b {
+  color: var(--lamp);
+}
+.sg .sgd-turn a.sgd-next {
+  grid-column: 2;
+  padding: 26px 0 30px 20px;
+  border-left: 1px solid var(--line);
+  text-align: right;
+}
+@media (max-width: 560px) {
+  /* Two columns fit a phone if they are allowed to wrap; three still scroll. */
+  .sg .sgd-table[data-cols="2"] {
+    min-width: 0;
+  }
+  .sg .sgd-table th,
+  .sg .sgd-table td {
+    padding-right: 14px;
+  }
+  .sg .sgd-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sg canvas.sgd-plate {
+    width: 112px;
+    height: 70px;
+  }
+  .sg .sgd-turn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg .sgd-turn a.sgd-next {
+    grid-column: 1;
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
+  }
+}
+
+/* ------------------------------------------------------------ legal */
+.sg .sgd-legal .sgd-stops {
+  --read: 0.5;
+}
+.sg .sgd-legal .sgd-stops a {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.sg .sgd-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+  min-width: 0;
+  max-width: 42rem;
+}
+.sg .sgd-prose section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 108px;
+}
+.sg .sgd-prose h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.sg .sgd-prose h2[data-n]::before {
+  content: attr(data-n);
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--lamp);
+}
+.sg .sgd-prose p,
+.sg .sgd-prose li {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--read-ink);
+}
+.sg .sgd-prose ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.sg .sgd-prose li::marker {
+  color: var(--lamp);
+}
+.sg .sgd-prose a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--lamp);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ------------------------------------------------------------ not found */
+.sg .sgd-lost {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 55% at 50% 118%, rgba(255, 198, 43, 0.09), transparent 62%),
+    var(--bg);
+}
+.sg .sgd-lost-say {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(18px, 3svh, 30px);
+  padding: 112px var(--pad) 40px;
+  text-align: center;
+}
+.sg .sgd-lost-say .sg-lede {
+  max-width: 42ch;
+}
+.sg .sgd-lost-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.sg .sgd-lost-read {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--pad) 12px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sg .sgd-lost-read b {
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.sg .sgd-lost-read i {
+  min-width: 0;
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg canvas.sgd-lost-board {
+  height: var(--board-h);
+  border-top: 1px solid var(--line);
+}

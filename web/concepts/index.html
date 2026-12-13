@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3rike Pay rebrand concepts</title>
+<meta name="claude:search" content="Six landing-page concepts for the 3rike Pay rebrand, shown one at a time in a viewer. Switch between Signal, Wire, Slip, Rails, Thread and Say it with the tabs, and preview each at desktop or phone width. A dark, quiet viewer bar sits above a live, scrollable page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Viewer shell: a quiet warm-black bar, then the chosen concept filling everything below it. */
+:root {
+  --bg: #0b0b0a;
+  --panel: #151514;
+  --ink: #edebe4;
+  --muted: #a5a39b;
+  --line: rgba(237, 235, 228, 0.12);
+  --line-2: rgba(237, 235, 228, 0.24);
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+
+.bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.brand img { height: 15px; width: auto; filter: brightness(0) invert(0.93); }
+.brand b { font-weight: 500; letter-spacing: -0.02em; font-size: 15px; }
+.brand span { color: var(--muted); margin-left: 8px; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-self: center;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 500;
+  transition: background 0.2s, color 0.2s;
+}
+.tabs a i { font-style: normal; font-variant-numeric: tabular-nums; opacity: 0.6; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+.sizes { display: flex; gap: 4px; }
+.sizes button {
+  font: inherit;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sizes button:hover { color: var(--ink); }
+.sizes button[aria-pressed="true"] { border-color: var(--line-2); color: var(--ink); }
+
+.note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  max-width: 110ch;
+}
+.note b { color: var(--ink); font-weight: 500; }
+
+.stage { min-height: 0; display: grid; justify-items: center; background: var(--panel); }
+.stage iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+.stage[data-size="phone"] { padding: 20px 16px; }
+.stage[data-size="phone"] iframe {
+  width: 390px;
+  max-width: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: 28px;
+}
+
+@media (max-width: 860px) {
+  .bar { grid-template-columns: minmax(0, 1fr); }
+  .tabs { justify-self: start; }
+  .sizes { display: none; }
+  .brand span { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <img src="assets/3rike-logo.png" alt="3rike" width="556" height="164"><b>Pay</b>
+    <span>Rebrand concepts</span>
+  </div>
+
+  <nav class="tabs" aria-label="Concepts">
+    <a href="#wire"><i>1</i>Wire</a>
+    <a href="#slip"><i>2</i>Slip</a>
+    <a href="#rails"><i>3</i>Rails</a>
+    <a href="#thread"><i>4</i>Thread</a>
+    <a href="#say-it"><i>5</i>Say it</a>
+    <a href="#signal"><i>6</i>Signal</a>
+  </nav>
+
+  <div class="sizes" role="group" aria-label="Preview width">
+    <button type="button" data-size="desktop" aria-pressed="true">Desktop</button>
+    <button type="button" data-size="phone" aria-pressed="false">Phone</button>
+  </div>
+
+  <p class="note" id="note" aria-live="polite"></p>
+</header>
+
+<main class="stage" id="stage" data-size="desktop">
+  <iframe id="frame" title="Concept preview" src="6-signal.html"></iframe>
+</main>
+
+<script>
+(function () {
+  var CONCEPTS = {
+    "signal": {
+      file: "6-signal.html",
+      name: "Signal",
+      idea: "Wire with its own identity. Tall signage type and a yellow LED board that turns your message into the amount, the bank, then SENT, plus the full product line and partners.",
+      green: "the tick beside SENT and the presence dot"
+    },
+    "wire": {
+      file: "1-wire.html",
+      name: "Wire",
+      idea: "Shroud's language, direct. Warm black, bone type, and the amount woven into a field of lines that lifts as you scroll.",
+      green: "the delivered tick and the presence dot"
+    },
+    "slip": {
+      file: "2-slip.html",
+      name: "Slip",
+      idea: "The receipt as the brand object. White printed paper on a light grey desk, with black as the accent.",
+      green: "the SENT stamp on the receipt"
+    },
+    "rails": {
+      file: "3-rails.html",
+      name: "Rails",
+      idea: "Infrastructure you can see. A cool-black grid with a live route from your message to the bank.",
+      green: "the pulse on the lit route"
+    },
+    "thread": {
+      file: "4-thread.html",
+      name: "Thread",
+      idea: "The page is the product. A messenger layout where the landing page reads as a chat with 3rike Pay.",
+      green: "the online dot and the delivered ticks"
+    },
+    "say-it": {
+      file: "5-say-it.html",
+      name: "Say it",
+      idea: "A typographic poster whose hero is a sentence you can type, see understood, and send to WhatsApp.",
+      green: "the Ready tick beside the send button"
+    }
+  };
+
+  var frame = document.getElementById("frame");
+  var note = document.getElementById("note");
+  var stage = document.getElementById("stage");
+  var tabs = document.querySelectorAll(".tabs a");
+  var shown = "";
+
+  function show() {
+    var key = location.hash.replace("#", "");
+    if (!CONCEPTS[key]) key = "signal";
+    if (key === shown) return;
+    shown = key;
+    var c = CONCEPTS[key];
+    if (frame.getAttribute("src") !== c.file) frame.setAttribute("src", c.file);
+    frame.title = c.name + " concept preview";
+    note.innerHTML = "";
+    var b = document.createElement("b");
+    b.textContent = c.name + ". ";
+    note.appendChild(b);
+    note.appendChild(document.createTextNode(c.idea + " Green appears only as " + c.green + "."));
+    tabs.forEach(function (a) {
+      if (a.getAttribute("href") === "#" + key) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+  }
+
+  window.addEventListener("hashchange", show);
+  show();
+
+  document.querySelectorAll(".sizes button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      stage.dataset.size = btn.dataset.size;
+      document.querySelectorAll(".sizes button").forEach(function (other) {
+        other.setAttribute("aria-pressed", String(other === btn));
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

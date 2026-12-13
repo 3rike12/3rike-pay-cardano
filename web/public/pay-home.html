@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0a">
+<link rel="icon" type="image/png" href="/mark.png">
+<link rel="apple-touch-icon" href="/mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400;500&display=swap">
+<title>Pay an invoice · 3rike Pay</title>
+<style>
+  /* Same clothes as the pay page it leads to: warm black, bone type in Geist, lamp yellow for the one action. */
+  :root {
+    --page: #0b0b0a; --s-bg: #1b1b19; --s-ink: #edebe4; --s-mute: #a5a39b; --n-line: rgba(237,235,228,.1); --n-line-2: rgba(237,235,228,.2);
+    --lamp: #ffc62b; --lamp-hover: #ffd45c; --lamp-ink: #0b0b0a; --bad: #ff8a80;
+    --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--page); }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--s-ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--lamp); color: var(--lamp-ink); }
+  main { max-width: 460px; margin: 0 auto; padding: 22px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 560 17px/1 var(--sans); letter-spacing: -.035em; }
+  .brand img { width: 30px; height: 30px; filter: brightness(0) invert(.93); }
+  .wrap { margin-top: 15vh; filter: drop-shadow(0 1px 0 rgba(237,235,228,.08)) drop-shadow(0 18px 28px rgba(0,0,0,.5)); }
+  .slip { background: var(--s-bg); border-radius: 22px 22px 0 0; padding: 28px 24px 40px;
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat, radial-gradient(circle at 50% 100%, transparent 5.5px, #000 6px) bottom / 16px 9px repeat-x;
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat, radial-gradient(circle at 50% 100%, transparent 5.5px, #000 6px) bottom / 16px 9px repeat-x; }
+  h1 { font: 500 30px/1.08 var(--sans); letter-spacing: -.04em; margin: 0 0 10px; }
+  p { margin: 0 0 22px; color: var(--s-mute); }
+  label { display: block; font-size: 13px; color: var(--s-mute); margin-bottom: 8px; }
+  /* The reference is typed onto a ground of unlit lamps, and lights up as you type. */
+  input { width: 100%; font: 500 16px/1 var(--mono); letter-spacing: .01em; color: var(--lamp); caret-color: var(--lamp); padding: 17px 16px; border-radius: 14px; border: 1px solid var(--n-line-2);
+    background: radial-gradient(circle, rgba(237,235,228,.08) 1px, transparent 1.5px) 3px 3px / 7px 7px, rgba(11,11,10,.55); }
+  input::placeholder { color: var(--s-mute); opacity: .55; }
+  input:focus { outline: none; border-color: var(--lamp); box-shadow: 0 0 0 3px rgba(255,198,43,.16); }
+  button { width: 100%; min-height: 56px; margin-top: 16px; font: 560 16px/1 var(--sans); letter-spacing: -.015em; cursor: pointer; border: 0; border-radius: 999px; background: var(--lamp); color: var(--lamp-ink);
+    box-shadow: 0 14px 34px -16px rgba(255,198,43,.7); transition: background .15s, transform .12s; }
+  button:hover { background: var(--lamp-hover); }
+  button:active { transform: scale(.985); }
+  :focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  button:focus-visible { outline-color: var(--s-ink); }
+  .err { color: var(--bad); font-size: 14px; margin: 10px 0 0; min-height: 1.2em; }
+  .foot { margin-top: 20px; text-align: center; font-size: 13px; color: var(--s-mute); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <main>
+    <div class="brand"><img src="/mark.png" alt=""><span>3rike Pay</span></div>
+    <div class="wrap">
+    <form class="slip" id="f" novalidate>
+      <h1>Pay an invoice</h1>
+      <p>Open the link you were sent, or paste its payment reference here.</p>
+      <label for="ref">Payment reference or link</label>
+      <input id="ref" name="ref" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="3RIKE-20261206-ABC123" autofocus>
+      <div class="err" id="err" role="alert"></div>
+      <button type="submit">Open invoice</button>
+    </form>
+    </div>
+    <div class="foot">Pay with crypto from any wallet.</div>
+  </main>
+<script>
+  // Accepts a bare reference or a whole pay link; sends the person to /pay/<reference>.
+  function referenceFrom(raw) {
+    var s = String(raw || "").trim();
+    var m = s.match(/\/pay\/([^/?#\s]+)/i);
+    if (m) s = m[1];
+    s = s.replace(/[?#].*$/, "");
+    return /^[A-Za-z0-9_-]{4,64}$/.test(s) ? s : "";
+  }
+  document.getElementById("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var ref = referenceFrom(document.getElementById("ref").value);
+    var err = document.getElementById("err");
+    if (!ref) { err.textContent = "That doesn't look like a payment reference. Check the link you were sent."; return; }
+    err.textContent = "";
+    window.location.href = "/pay/" + encodeURIComponent(ref);
+  });
+</script>
+</body>
+</html>

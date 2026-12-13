@@ -1,0 +1,80 @@
+# 3rike Pay settings you can change without touching the server.
+#
+# Edit, commit, deploy. Names match the environment variables they replace, so a real environment
+# variable still wins if you ever need an emergency override on the server.
+#
+# NO SECRETS HERE: this file is committed. API keys, tokens, passwords and database URLs stay in the
+# environment (anything named like a key or secret in this file is ignored with a warning).
+# Uncomment a line to change it; the value shown is the built-in default.
+
+stocks:
+  # Smallest and largest single order, in USD.
+  STOCKS_MIN_ORDER_USD: 0.01
+  STOCKS_MAX_ORDER_USD: 500
+  # The most a buy may fill below its quote, in basis points (100 = 1%).
+  STOCKS_MAX_SLIPPAGE_BPS: 100
+  # An order that would move the price more than this is refused, in basis points.
+  STOCKS_MAX_PRICE_IMPACT_BPS: 150
+  # A price older than this is shown as stale.
+  STOCKS_NAV_MAX_AGE_SECONDS: 86400
+  # Every country is open except the United States.
+  # STOCKS_BLOCK_US: false
+  # Buying needs the Concordium adult proof first ("verify me"). Only takes effect once CONCORDIUM_VERIFIER_URL is set.
+  CONCORDIUM_REQUIRE_FOR_STOCKS: true
+  # Which Concordium network the adult proofs run on. Start on testnet; the verifier's node and account must match.
+  CONCORDIUM_NETWORK: testnet
+  # Where the verifier runs. Not needed with the compose stack: setting CONCORDIUM_KEY_FILE switches the check on and points at it.
+  # CONCORDIUM_VERIFIER_URL: http://localhost:8731
+  # The research assistant's Concordium Agent Registry badge (testnet). The card at /agent-card.json carries it, and a "Verified agent" line shows under answers once the registry confirms it.
+  CONCORDIUM_AGENT_BADGE: JyP9Yd9oX5YxUojmsbb9K
+  # Which venue fills orders. "demo" = six simulated stocks, no real money. "0x" = real (needs the 0x key and Privy treasury).
+  STOCKS_VENUE: 0x
+  # STOCKS_0X_BASE_URL: https://api.0x.org
+  # The only contracts the treasury may call or approve (comma separated). On Base: 0x's AllowanceHolder.
+  # The Privy policy for the treasury wallet must allow the same addresses and nothing else.
+  STOCKS_0X_ALLOWED_TARGETS: "0x0000000000001fF3684f28c67538d4D072C22734"
+  # Naira T-bills: a TEST proof of concept on Base Sepolia (mock bill + mock cNGN, test money only, kept apart from real money).
+  # Public addresses. The Privy policy for the treasury wallet must also allow these two contracts.
+  BILLS_CONTRACT: "0x82a5cb8d8680b29085812f3509f25a7ea65e6b67"
+  BILLS_CNGN_CONTRACT: "0xf99187d177a9c6d35866187a0ee19ba5144ca212"
+
+assistant:
+  # The research assistant and the intent engine. The API key (STOCKS_LLM_API_KEY) stays in the environment.
+  STOCKS_LLM_PROVIDER: meta # meta | groq (groq: openai/gpt-oss-120b, needs GROQ_API_KEY or STOCKS_LLM_API_KEY)
+  # STOCKS_LLM_MODEL: muse-spark-1.3
+  # STOCKS_LLM_BASE_URL: https://api.meta.ai/v1
+  # STOCKS_LLM_REASONING_EFFORT: low
+  # Research questions per person per day.
+  STOCKS_LLM_DAILY_LIMIT: 20
+  # custom | langgraph
+  # STOCKS_AGENT_ENGINE: custom
+
+money:
+  WITHDRAW_MIN_USD: 5
+  WITHDRAW_MAX_USD: 2000
+  PAYCREST_MIN_USD: 1
+  # PAYCREST_CURRENCIES: NGN,KES,UGX,TZS,GHS,RWF,ZMW
+  RELAY_SLIPPAGE_BPS: 100
+  # Exchange rates.
+  FX_CACHE_SECONDS: 300
+  FX_MAX_AGE_SECONDS: 900
+  FX_MAX_DEVIATION: 0.25
+  # Per-rail limits in USD, for example:
+  # RAIL_RELAY_MIN_USD: 1
+  # RAIL_AUTORAMP_MIN_USD: 7
+  # RAIL_AUTORAMP_MAX_USD: 1500
+
+app:
+  # Web pages that may call the API from a browser: any 3rike.com page and its subdomains. Comma separated; *.domain = any subdomain.
+  CORS_ORIGINS: "*.3rike.com,3rike.com"
+  # Base Builder Code (public, not a secret): dashboard.base.org -> Settings -> Project Settings -> Builder Code. Looks like bc_b7k3p9da.
+  # Added to the end of every treasury transaction on Base so Base can count them as ours.
+  BASE_BUILDER_CODE: bc_ktz8uj65
+  # APP_NAME: 3rike Pay
+  # APP_CURRENCY: NGN
+  LOG_LEVEL: debug
+  # The admin service (a separate process: npm run start:admin) reads the API's metrics from here.
+  # ADMIN_METRICS_URL: http://api:3000/metrics
+  # ADMIN_PORT: 4000
+  # json: one object per line for a log service to search; pretty: a readable line. Unset: json in production, pretty otherwise.
+  # LOG_FORMAT: json
