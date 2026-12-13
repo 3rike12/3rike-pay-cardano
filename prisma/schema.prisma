@@ -818,6 +818,30 @@ model PurseLoan {
   status    String    @default("open")        // open | repaid
   openedAt  DateTime  @default(now())
   closedAt  DateTime?
+  // The loan on chain: collateral locked at the loan script with this datum (USDCx units, POSIX ms).
+  principalUnits BigInt?
+  startMs        BigInt?
+  dueMs          BigInt?
+  chainTx        String?                      // lent and collateral locked
+  repayTx        String?                      // repaid, collateral back to the purse
 
   @@index([purseId, userId, status])
+}
+
+// Every Cardano step is a job, so a failed transaction is retried instead of forgotten.
+//   pending -> done | failed (gave up after too many tries)
+model ChainJob {
+  id        String   @id @default(uuid())
+  kind      String                            // lock | spend | loan | repay
+  refId     String                            // the purse, proposal or loan it is for
+  status    String   @default("pending")
+  attempts  Int      @default(0)
+  lastError String?
+  txHash    String?
+  nextAt    DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([kind, refId])
+  @@index([status, nextAt])
 }

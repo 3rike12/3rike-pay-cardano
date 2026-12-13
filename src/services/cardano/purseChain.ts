@@ -1,11 +1,21 @@
 import { PURSE_SCRIPT_CODE } from "@/services/cardano/purseScript";
-import { deriveUserKey } from "@/services/cardano/keys";
+import { LOAN_SCRIPT_CODE } from "@/services/cardano/loanScript";
+import { deriveUserKey, userAddress } from "@/services/cardano/keys";
 
 // Purse money on Cardano: lock at the purse script address with the members in an inline datum, spend with the members'
 // signatures. Lucid Evolution is ESM-only, so it is loaded at runtime. The operator wallet pays fees and collateral.
 
 type Network = "Preprod" | "Mainnet";
 export type Assets = Record<string, bigint>;
+export interface Output { address: string; assets: Assets; /** inline datum (CBOR hex) */ datum?: string }
+export interface LoanTerms { borrowerId: string; unit: string; principal: bigint; rateBps: number; startMs: bigint; dueMs: bigint }
+const YEAR_MS = 31_536_000_000n;
+/** Principal plus simple interest, rounded up: the same arithmetic as the loan validator. */
+export const owedUnits = (principal: bigint, rateBps: number, elapsedMs: bigint) => {
+  const e = elapsedMs < 0n ? 0n : elapsedMs;
+  const denom = 10_000n * YEAR_MS;
+  return principal + (principal * BigInt(rateBps) * e + denom - 1n) / denom;
+};
 export interface ChainConfig {
   network: Network;
   koiosUrl: string;
@@ -45,11 +55,22 @@ export async function purseChain(cfg: ChainConfig) {
   };
   const lucid = await mk();
   lucid.selectWallet.fromPrivateKey(cfg.operatorSk);
+  const loanScript = { type: "PlutusV3", script: LOAN_SCRIPT_CODE };
   const address: string = L.validatorToAddress(cfg.network, script);
+  const loanAddress: string = L.validatorToAddress(cfg.network, loanScript);
+  const net = () => (cfg.network === "Mainnet" ? "mainnet" : "preprod") as "mainnet" | "preprod";
+  const purseHash: string = L.getAddressDetails(address).paymentCredential.hash;
   const operator: string = await lucid.wallet().address();
   const memberKeys = (ids: string[]) => ids.map((id) => deriveUserKey(cfg.masterSecret, id));
   const datumOf = (ids: string[], threshold: number) =>
     L.Data.to(new L.Constr(0, [memberKeys(ids).map((k) => k.keyHash), BigInt(threshold)]));
+
+  const loanDatumOf = (ids: string[], threshold: number, t: LoanTerms) => {
+    const unit = t.unit;
+    const lender = new L.Constr(0, [new L.Constr(1, [purseHash]), new L.Constr(1, [])]);
+    const purse = new L.Constr(0, [memberKeys(ids).map((k) => k.keyHash), BigInt(threshold)]);
+    return L.Data.to(new L.Constr(0, [deriveUserKey(cfg.masterSecret, t.borrowerId).keyHash, lender, purse, unit === "lovelace" ? "" : unit.slice(0, 56), unit === "lovelace" ? "" : unit.slice(56), t.principal, BigInt(t.rateBps), t.startMs, t.dueMs]));
+  };
 
   // The fetch shim must be active for every provider call, not only construction.
   const withShim = async <T>(fn: () => Promise<T>): Promise<T> => {
@@ -62,7 +83,7 @@ export async function purseChain(cfg: ChainConfig) {
     }
   };
 
-  return {
+  const self: any = {
     address,
     operator,
     /** Put `assets` (unit -> amount; "lovelace" for ADA) into a purse for these members. A USDCx purse needs ~2 ADA alongside. Returns the tx hash. */
@@ -85,10 +106,10 @@ export async function purseChain(cfg: ChainConfig) {
       return out;
     },
     /**
-     * Pay `assets` from the purse to `to`, signed by the approving members. Whatever is left goes back to the purse
+     * Spend the purse's UTxOs into `outputs`, signed by the approving members. Whatever is left goes back to the purse
      * exactly (the operator wallet pays the fee), so the purse is never charged for gas.
      */
-    spend: (memberIds: string[], threshold: number, approvers: string[], to: string, assets: Assets) =>
+    spendOutputs: (memberIds: string[], threshold: number, approvers: string[], outputs: Output[], extra?: (tx: any) => any) =>
       withShim(async () => {
         const d = datumOf(memberIds, threshold);
         const utxos = (await lucid.utxosAt(address)).filter((u: any) => u.datum === d);
@@ -96,18 +117,107 @@ export async function purseChain(cfg: ChainConfig) {
         const total: Assets = {};
         for (const u of utxos) for (const [k, v] of Object.entries(u.assets as Assets)) total[k] = (total[k] ?? 0n) + v;
         const left: Assets = { ...total };
-        for (const [k, v] of Object.entries(assets)) {
-          if ((total[k] ?? 0n) < v) throw new Error(`The purse holds less ${k === "lovelace" ? "ADA" : "of that token"} than that`);
-          left[k] = total[k] - v;
-          if (left[k] === 0n && k !== "lovelace") delete left[k];
-        }
-        let tx = lucid.newTx().collectFrom(utxos, L.Data.void()).attach.SpendingValidator(script).pay.ToAddress(to, assets);
+        for (const o of outputs)
+          for (const [k, v] of Object.entries(o.assets)) {
+            if ((left[k] ?? 0n) < v) throw new Error(`The purse holds less ${k === "lovelace" ? "ADA" : "of that token"} than that`);
+            left[k] -= v;
+            if (left[k] === 0n && k !== "lovelace") delete left[k];
+          }
+        let tx = lucid.newTx().collectFrom(utxos, L.Data.void()).attach.SpendingValidator(script);
+        for (const o of outputs) tx = o.datum ? tx.pay.ToContract(o.address, { kind: "inline", value: o.datum }, o.assets) : tx.pay.ToAddress(o.address, o.assets);
         if (Object.values(left).some((v) => v > 0n)) tx = tx.pay.ToContract(address, { kind: "inline", value: d }, left);
         for (const k of memberKeys(approvers)) tx = tx.addSignerKey(k.keyHash);
-        let s = (await tx.complete()).sign.withWallet();
-        for (const k of memberKeys(approvers)) s = s.sign.withPrivateKey(k.sk);
-        return (await s.complete()).submit();
+        if (extra) tx = extra(tx);
+        let sb = (await tx.complete()).sign.withWallet();
+        for (const k of memberKeys(approvers)) sb = sb.sign.withPrivateKey(k.sk);
+        return (await sb.complete()).submit();
       }),
-    awaitTx: (hash: string) => withShim(() => lucid.awaitTx(hash, 3000)),
+    /** Pay `assets` from the purse to `to`. */
+    spend: (memberIds: string[], threshold: number, approvers: string[], to: string, assets: Assets) =>
+      self.spendOutputs(memberIds, threshold, approvers, [{ address: to, assets }]),
+
+    // ---- loans: the principal goes to the borrower, the collateral is locked at the loan script ----
+    loanAddress,
+    loanDatum: (memberIds: string[], threshold: number, t: LoanTerms) => loanDatumOf(memberIds, threshold, t),
+    /** Lend: principal to the borrower's address, collateral locked at the loan script. Both come out of the purse. */
+    openLoan: (memberIds: string[], threshold: number, approvers: string[], t: LoanTerms, collateral: bigint) =>
+      self.spendOutputs(memberIds, threshold, approvers, [
+        { address: userAddress(cfg.masterSecret, t.borrowerId, net()), assets: { [t.unit]: t.principal } },
+        { address: loanAddress, assets: { [t.unit]: collateral }, datum: loanDatumOf(memberIds, threshold, t) },
+      ]),
+    /** The borrower repays: principal plus interest to the purse, collateral released back to the purse. */
+    repayLoan: (memberIds: string[], threshold: number, t: LoanTerms, now = Date.now()) =>
+      withShim(async () => {
+        const ld = loanDatumOf(memberIds, threshold, t);
+        const loans = (await lucid.utxosAt(loanAddress)).filter((u: any) => u.datum === ld);
+        if (!loans.length) throw new Error("That loan is not on chain");
+        const upper = BigInt(now) + 600_000n;
+        const due = owedUnits(t.principal, t.rateBps, upper - t.startMs);
+        const bk = deriveUserKey(cfg.masterSecret, t.borrowerId);
+        const borrowerAddr = userAddress(cfg.masterSecret, t.borrowerId, net());
+        const mine = (await lucid.utxosAt(borrowerAddr)).filter((u: any) => !u.datum);
+        const collateral: Assets = {};
+        for (const u of loans) for (const [k, v] of Object.entries(u.assets as Assets)) collateral[k] = (collateral[k] ?? 0n) + v;
+        const purseDatum = datumOf(memberIds, threshold);
+        const heldMine: Assets = {};
+        for (const u of mine) for (const [k, v] of Object.entries(u.assets as Assets)) heldMine[k] = (heldMine[k] ?? 0n) + v;
+        if ((heldMine[t.unit] ?? 0n) < due) throw new Error("The borrower's address holds less than the loan is worth now");
+        const back: Assets = { ...heldMine, [t.unit]: heldMine[t.unit] - due };
+        if (back[t.unit] === 0n) delete back[t.unit];
+        let tx = lucid.newTx().collectFrom(loans, L.Data.to(new L.Constr(0, []))).collectFrom(mine).attach.SpendingValidator(loanScript)
+          .pay.ToContract(address, { kind: "inline", value: purseDatum }, { [t.unit]: due })
+          .pay.ToContract(address, { kind: "inline", value: purseDatum }, collateral)
+          .addSignerKey(bk.keyHash).validTo(Number(upper));
+        if (Object.keys(back).length) tx = tx.pay.ToAddress(borrowerAddr, back); // the borrower keeps what is left
+        return (await (await tx.complete()).sign.withWallet().sign.withPrivateKey(bk.sk).complete()).submit();
+      }),
+    /** After the due time the purse's members, by their threshold, take the collateral. */
+    claimLoan: (memberIds: string[], threshold: number, approvers: string[], t: LoanTerms, now = Date.now()) =>
+      withShim(async () => {
+        const ld = loanDatumOf(memberIds, threshold, t);
+        const loans = (await lucid.utxosAt(loanAddress)).filter((u: any) => u.datum === ld);
+        if (!loans.length) throw new Error("That loan is not on chain");
+        const collateral: Assets = {};
+        for (const u of loans) for (const [k, v] of Object.entries(u.assets as Assets)) collateral[k] = (collateral[k] ?? 0n) + v;
+        let tx = lucid.newTx().collectFrom(loans, L.Data.to(new L.Constr(1, []))).attach.SpendingValidator(loanScript)
+          .pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, collateral).validFrom(now);
+        for (const k of memberKeys(approvers)) tx = tx.addSignerKey(k.keyHash);
+        let sb = (await tx.complete()).sign.withWallet();
+        for (const k of memberKeys(approvers)) sb = sb.sign.withPrivateKey(k.sk);
+        return (await sb.complete()).submit();
+      }),
+    /** Send USDCx from the operator wallet to an address (used to fund a borrower's repayment in the demo). */
+    topUp: (to: string, assets: Assets) =>
+      withShim(async () => (await (await lucid.newTx().pay.ToAddress(to, assets).complete()).sign.withWallet().complete()).submit()),
+    /** What an address holds on chain. */
+    held: (addr: string): Promise<Assets> =>
+      withShim(async () => {
+        const out: Assets = {};
+        for (const u of await lucid.utxosAt(addr)) for (const [k, v] of Object.entries(u.assets as Assets)) out[k] = (out[k] ?? 0n) + v;
+        return out;
+      }),
+    /** Wait until the transaction has a confirmation (Koios tx_status), up to `timeoutMs`. */
+    awaitTx: async (hash: string, timeoutMs = 180_000) => {
+      const end = Date.now() + timeoutMs;
+      while (Date.now() < end) {
+        try {
+          const r = await fetch(`${cfg.koiosUrl}/tx_status`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ _tx_hashes: [hash] }) });
+          const row = ((await r.json()) as any[])[0];
+          if (row && Number(row.num_confirmations) > 0) return true;
+        } catch { /* try again */ }
+        await new Promise((res) => setTimeout(res, 4000));
+      }
+      return false;
+    },
   };
+  // Script transactions need an ADA-only UTxO of the operator as collateral. If there is none (the wallet holds tokens),
+  // make one: 6 ADA sent to the operator itself.
+  await withShim(async () => {
+    const ok = (await lucid.wallet().getUtxos()).some((u: any) => Object.keys(u.assets).length === 1 && u.assets.lovelace >= 5_000_000n);
+    if (ok) return;
+    const tx = await lucid.newTx().pay.ToAddress(operator, { lovelace: 6_000_000n }).complete();
+    const hash = await (await tx.sign.withWallet().complete()).submit();
+    await self.awaitTx(hash);
+  });
+  return self as typeof self;
 }

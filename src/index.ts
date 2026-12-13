@@ -1,3 +1,5 @@
+import { chainEnabled } from "@/services/purseOnChain";
+import { startChainWorker } from "@/services/chainOutbox";
 import { payApiRouter } from "@/api/pay";
 import { concordiumApiRouter, agentCardHandler } from "@/api/concordium";
 import { startStockScheduler } from "@/services/stockScheduler";
@@ -125,6 +127,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 async function main() {
   logger.info(`Starting ${config.app.name}...`);
 
+  if (chainEnabled()) { startChainWorker(); logger.info("Cardano: purses on chain, failed steps retry every minute"); }
   // Cardano only: no EVM treasury signer or cross-chain payment polling. Payouts are parked until the Cardano wallet is wired.
 
   app.listen(config.port, () => {
