@@ -303,3 +303,20 @@ The app runs `prisma db push` on boot, so `DATABASE_URL` must point at a databas
 
 
 [MIT](LICENSE). The Geist, Geist Mono and Instrument Serif typefaces in the pictures are under the SIL Open Font License.
+
+## Cardano: purses on chain
+
+Purses are shared USDCx funds on Cardano. Members approve over WhatsApp; the bot signs for them with keys derived from one master secret, and a validator written in Aiken (`cardano/`) only lets money move when enough members sign. Loans lock collateral at a second validator and are repaid with simple interest. The operator wallet pays every fee.
+
+**Turn it on** (off by default; without these the bot runs on test naira only):
+
+1. Create two files on the server (mode 600, never in the repo): the operator wallet (`{"ed25519_sk": "ed25519_sk1…"}`) and a 32-byte hex master secret. **Back the master secret up: lose it and every purse is locked.**
+2. Set `CARDANO_NETWORK` (`preprod` or `mainnet`), `CARDANO_KEY_FILE`, `CARDANO_MASTER_FILE`. Optional: `CARDANO_NGN_PER_USD`, `CARDANO_MAX_UNITS` (cap one purse, in USDCx micro-units), `CARDANO_LOAN_DAYS`, `CARDANO_LTV_PERCENT`. See `.env.example`.
+3. Run `npm run db:push` (adds `ChainJob` and the loan chain fields), then start the bot.
+4. Fund the operator wallet with ADA for fees (and a little USDCx on a testnet demo to top up repayments).
+
+**Before real money:** run `scripts/mainnet-dryrun.ts` (shows addresses and balance; `--yes` locks 3 ADA and spends 1 ADA, capped at 10 ADA).
+
+**Retries.** Every on-chain step is a job in `ChainJob`: it is retried with growing waits, the signed transaction is saved before it is submitted (a crash cannot cause a double spend), and a job that keeps failing is marked `failed`. `npx tsx scripts/chain-jobs.ts` lists what is waiting; add `--retry` to requeue failed jobs.
+
+**Proof on preprod.** `scripts/purse-chain-test.ts`, `scripts/purse-service-test.ts`, `scripts/loan-chain-test.ts` and `scripts/purse-loan-service-test.ts` run the validators and the service against the real preprod chain with test ADA.

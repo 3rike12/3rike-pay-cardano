@@ -24,7 +24,7 @@ const HELP = [
   "• *cancel purse Trip*: pull one that's still waiting",
   "• *send 2000 from purse Trip to +2348012345678* (or *to wallet addr1...*, or *cash out 2000 from purse Trip*): the others approve first",
   "• *borrow 2000 from purse Trip*: up to half your share, 12% a year",
-  "• *approve P4821* / *reject P4821*: answer a request. *repay purse loan Trip* pays a loan back.",
+  "• *approve P4821* / *reject P4821*: answer a request. *repay purse loan Trip* pays a loan back; *claim overdue loan from purse Trip* asks the others to take its collateral.",
 ].join("\n");
 
 const kobo = (k: bigint) => `test ₦${(Number(k) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -126,6 +126,14 @@ export function createPurseBot(deps: PurseBotDeps) {
           const what = req.intent === "borrow" ? `borrow ${kobo(proposal.amount)}` : `send ${kobo(proposal.amount)} ${dest?.kind === "member" ? `to ${dest.phone}` : dest?.kind === "wallet" ? "to a wallet" : "out to cash"}`;
           await say(phone, `Asked the others in *${target.name}* to approve: you want to ${what}. It needs ${target.threshold} yes (you're one). Code *${proposal.code}*.`);
           for (const n of notify) await say(n.phone, `${user.name || phone} wants to ${what} from *${target.name}*.\nReply *approve ${proposal.code}* or *reject ${proposal.code}*.`).catch(() => undefined);
+          return true;
+        }
+        case "claim": {
+          const target = await openPurse(user.id, req.name);
+          if (typeof target === "string") { await say(phone, target); return true; }
+          const { proposal, notify } = await funds.propose({ purseId: target.id, proposerId: user.id, kind: "claim", amount: 0n });
+          await say(phone, `Asked the others in *${target.name}* to approve taking the collateral of the overdue loan. It needs ${target.threshold} yes (you're one). Code *${proposal.code}*.`);
+          for (const n of notify) await say(n.phone, `${user.name || phone} wants *${target.name}* to take the collateral of an overdue loan.\nReply *approve ${proposal.code}* or *reject ${proposal.code}*.`).catch(() => undefined);
           return true;
         }
         case "repay": {

@@ -19,6 +19,7 @@ const W = vi.hoisted(() => {
     },
     findUnique: async ({ where, include }: any) => { const r = t[name].find((x) => match(x, where)); return r && include ? { ...r, members: t.purseMember.filter((m) => m.purseId === r.id) } : r ?? null; },
     findMany: async ({ where }: any) => t[name].filter((r) => match(r, where)),
+    findFirst: async ({ where }: any) => t[name].find((r) => match(r, where)) ?? null,
     updateMany: async ({ where, data }: any) => { const hit = t[name].filter((r) => match(r, where)); hit.forEach((r) => apply(r, data)); return { count: hit.length }; },
   });
   return {
@@ -134,5 +135,30 @@ describe("borrowing", () => {
     W.cash.set("a", 0n);
     await expect(funds.repayLoan({ purseId: "p1", userId: "a", now: T0 })).rejects.toThrow(/don't have enough/);
     expect(W.t.purseLoan[0].status).toBe("open");
+  });
+});
+
+describe("claiming an overdue loan", () => {
+  const lend = async () => {
+    const { proposal } = await funds.propose({ purseId: "p1", proposerId: "a", kind: "loan", amount: N(2000), now: T0 });
+    await funds.vote({ code: proposal.code, userId: "b", approve: true, now: T0 });
+  };
+  const DAY = 86_400_000;
+
+  it("refuses while nothing is overdue", async () => {
+    await lend();
+    await expect(funds.propose({ purseId: "p1", proposerId: "b", kind: "claim", amount: 0n, now: new Date(T0.getTime() + 5 * DAY) })).rejects.toThrow(/overdue/);
+  });
+
+  it("the members vote, then the loan closes and the borrower's share pays for it", async () => {
+    await lend();
+    const late = new Date(T0.getTime() + 40 * DAY);
+    const { proposal } = await funds.propose({ purseId: "p1", proposerId: "b", kind: "claim", amount: 0n, now: late });
+    await expect(funds.propose({ purseId: "p1", proposerId: "c", kind: "claim", amount: 0n, now: late })).rejects.toThrow(/already/);
+    const r = await funds.vote({ code: proposal.code, userId: "c", approve: true, now: late });
+    expect(r.outcome).toBe("executed");
+    expect(W.t.purseLoan[0].status).toBe("claimed");
+    expect(W.t.purseMember.find((m: any) => m.userId === "a").lockedKobo).toBe(N(5000) - N(4000)); // collateral = principal / 50%
+    expect(await funds.repayLoan({ purseId: "p1", userId: "a", now: late })).toBeNull(); // nothing left to repay
   });
 });

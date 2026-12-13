@@ -824,6 +824,7 @@ model PurseLoan {
   dueMs          BigInt?
   chainTx        String?                      // lent and collateral locked
   repayTx        String?                      // repaid, collateral back to the purse
+  claimTx        String?                      // overdue: the purse took the collateral
 
   @@index([purseId, userId, status])
 }
@@ -832,7 +833,7 @@ model PurseLoan {
 //   pending -> done | failed (gave up after too many tries)
 model ChainJob {
   id        String   @id @default(uuid())
-  kind      String                            // lock | spend | loan | repay
+  kind      String                            // lock | spend | loan | repay | claim
   refId     String                            // the purse, proposal or loan it is for
   status    String   @default("pending")
   attempts  Int      @default(0)

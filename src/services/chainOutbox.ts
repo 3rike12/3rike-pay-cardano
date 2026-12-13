@@ -7,7 +7,7 @@ import { journalStore } from "@/services/cardano/purseChain";
 // job that already succeeded is never run twice. One job per (kind, thing), so a repeat request returns the first result.
 // ============================================
 
-export type JobKind = "lock" | "spend" | "loan" | "repay";
+export type JobKind = "lock" | "spend" | "loan" | "repay" | "claim";
 /** `run` builds, signs and submits (the signed tx is saved first); `finalize` records the result once the tx is known. */
 export interface Handler { run: (refId: string) => Promise<string>; finalize: (refId: string, txHash: string) => Promise<void> }
 export interface ChainOps { submitSigned: (cbor: string) => Promise<string>; confirmed: (hash: string) => Promise<boolean> }

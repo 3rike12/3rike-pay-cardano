@@ -11,6 +11,7 @@ export type PurseRequest =
   | { intent: "send"; name?: string; naira: number; to: { kind: "member"; phone: string } | { kind: "wallet"; address: string } | { kind: "fiat" } }
   | { intent: "borrow"; name?: string; naira: number }
   | { intent: "repay"; name?: string }
+  | { intent: "claim"; name?: string }
   | { intent: "help" };
 
 /** "approve P4821" / "reject P4821": the answer to a spend or loan proposal. Not about a purse by name, so it is parsed on its own. */
@@ -40,6 +41,7 @@ export function parsePurseRequest(input: string): PurseRequest | null {
 
   const fromName = (): string | undefined => raw.match(new RegExp(String.raw`\b(?:from|in|out of)\s+(?:the\s+)?${WORD}\s+["“']?([^"”',]+?)["”']?(?=\s+(?:to|on|for)\b|$)`, "i"))?.[1]?.trim();
   const naira = (): number | null => { const { amount } = takeAmount(raw.replace(PHONE_RE, " ").replace(/\b(?:addr_test1|addr1|0x)\S+/gi, " ").replace(/\bpurse\s+\S+/i, " ").replace(/[₦,]/g, "")); return amount && amount > 0 ? amount : null; };
+  if (/^(?:please |pls )?(?:claim|seize|take)\b/.test(t) && /\b(?:loan|collateral)\b/.test(t)) return { intent: "claim", name: fromName() };
   if (/^(?:please |pls )?(?:repay|pay back|pay off|settle)\b/.test(t) && /\bloan\b/.test(t)) return { intent: "repay", name: raw.match(new RegExp(String.raw`\b${WORD}\s+(?:loan\s+)?["“']?([a-z0-9][^"”',]*?)["”']?\s*$`, "i"))?.[1]?.replace(/^loan\s+/i, "").trim() };
   if (/^(?:please |pls )?(?:borrow|take a loan|get a loan)\b/.test(t)) { const a = naira(); return a ? { intent: "borrow", name: fromName(), naira: a } : { intent: "help" }; }
   if (/^(?:please |pls )?(?:send|spend|pay|transfer|withdraw|cash ?out)\b/.test(t)) {

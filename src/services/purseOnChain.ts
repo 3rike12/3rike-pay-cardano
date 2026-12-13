@@ -127,10 +127,22 @@ async function doRepay(loanId: string): Promise<string> {
 }
 
 // What is written once the transaction is known (also when a crashed job is picked up again).
+/** Overdue loan: the purse's members, by their threshold, take the collateral. */
+async function doClaim(loanId: string): Promise<string> {
+  const loan: any = await prisma.purseLoan.findUnique({ where: { id: loanId } });
+  if (loan.claimTx) return loan.claimTx;
+  if (!loan.chainTx) throw new Error("the loan was never put on chain");
+  const { purse, ids } = await members(loan.purseId);
+  const prop: any = await prisma.purseProposal.findFirst({ where: { purseId: loan.purseId, kind: "claim", toUserId: loan.userId, status: "executed" }, orderBy: { executedAt: "desc" } });
+  const votes: any[] = prop ? await prisma.purseVote.findMany({ where: { proposalId: prop.id, approve: true } }) : [];
+  return (await get()).claimLoan(ids, purse.threshold, votes.map((v) => v.userId), termsOf(loan));
+}
+
 registerHandler("lock", { run: doLock, finalize: async (id, tx) => void (await prisma.purse.update({ where: { id }, data: { chainAddress: (await get()).address, chainTx: tx } })) });
 registerHandler("spend", { run: doSpend, finalize: async (id, tx) => void (await prisma.purseProposal.update({ where: { id }, data: { chainTx: tx } })) });
 registerHandler("loan", { run: doLoan, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { chainTx: tx } })) });
 registerHandler("repay", { run: doRepay, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { repayTx: tx } })) });
+registerHandler("claim", { run: doClaim, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { claimTx: tx } })) });
 setChainOps(async () => get());
 
 /** Lock a freshly opened purse's money on chain. Returns the tx hash, or null if chain is off or the job is still retrying. */
@@ -139,3 +151,4 @@ export const lockPurse = (purseId: string) => (chainEnabled() ? runJob("lock", p
 export const spendProposal = (prop: any) => (chainEnabled() && prop.kind === "spend" ? runJob("spend", prop.id) : Promise.resolve(null));
 export const lendOnChain = (loanId: string) => (chainEnabled() ? runJob("loan", loanId) : Promise.resolve(null));
 export const repayOnChain = (loanId: string) => (chainEnabled() ? runJob("repay", loanId) : Promise.resolve(null));
+export const claimOnChain = (loanId: string) => (chainEnabled() ? runJob("claim", loanId) : Promise.resolve(null));

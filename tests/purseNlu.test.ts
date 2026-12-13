@@ -39,4 +39,8 @@ describe("purse requests", () => {
     expect(parseProposalAnswer("approve purse Trip")).toBeNull();
     expect(parseProposalAnswer("approve P12")).toBeNull();
   });
+  it("understands claiming an overdue loan", () => {
+    expect(parsePurseRequest("claim overdue loan from purse Trip")).toMatchObject({ intent: "claim" });
+    expect(parsePurseRequest("take the collateral from purse Trip")).toMatchObject({ intent: "claim" });
+  });
 });

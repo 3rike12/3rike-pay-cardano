@@ -1,4 +1,4 @@
-import { spendProposal, lendOnChain, repayOnChain, loanTerms } from "@/services/purseOnChain";
+import { spendProposal, lendOnChain, repayOnChain, claimOnChain, loanTerms } from "@/services/purseOnChain";
 import crypto from "node:crypto";
 import { prisma } from "@/db/prisma";
 import { config } from "@/config";
@@ -63,7 +63,7 @@ export interface ProposalView { id: string; code: string; purseId: string; kind:
 const looksLikeAddress = (a: string) => /^(addr1|addr_test1)[a-z0-9]{20,}$/i.test(a) || /^0x[0-9a-fA-F]{40}$/.test(a);
 
 export async function propose(p: {
-  purseId: string; proposerId: string; kind: "spend" | "loan"; amount: bigint;
+  purseId: string; proposerId: string; kind: "spend" | "loan" | "claim"; amount: bigint; borrowerPhone?: string;
   destination?: "member" | "wallet" | "fiat"; toPhone?: string; toAddress?: string; now?: Date;
 }): Promise<{ proposal: ProposalView; notify: { userId: string; phone: string }[] }> {
   const now = p.now ?? new Date();
@@ -72,6 +72,7 @@ export async function propose(p: {
   const me = pr?.members.find((m: any) => m.userId === p.proposerId);
   if (!pr || !me) throw new OrderRefused("You're not in that purse.");
   if (pr.state !== "active") throw new OrderRefused("That purse isn't open yet.");
+  if (p.kind === "claim") return proposeClaim(p, pr, now);
   if (!(p.amount > 0n)) throw new OrderRefused("Say how much.");
   if (p.amount > pr.poolKobo) throw new OrderRefused("The purse doesn't have that much available right now.");
   let destination = p.kind === "loan" ? "member" : (p.destination ?? "member");
@@ -98,6 +99,18 @@ export async function propose(p: {
     }
   }
   if (!row) throw new Error("Could not make a proposal code");
+  await prisma.purseVote.create({ data: { proposalId: row.id, userId: p.proposerId, approve: true } });
+  return { proposal: row, notify: pr.members.filter((m: any) => m.userId !== p.proposerId).map((m: any) => ({ userId: m.userId, phone: m.phone })) };
+}
+
+/** Take the collateral of an overdue loan: a proposal the members approve like any other. */
+async function proposeClaim(p: any, pr: any, now: Date) {
+  const overdue = (await openLoans(p.purseId)).filter((l: any) => l.dueMs != null && Number(l.dueMs) <= now.getTime());
+  if (!overdue.length) throw new OrderRefused("No loan in this purse is overdue.");
+  const loan = overdue[0];
+  const existing = await prisma.purseProposal.findFirst({ where: { purseId: p.purseId, kind: "claim", toUserId: loan.userId, status: "open" } });
+  if (existing) throw new OrderRefused(`There's already a request to claim that loan: *${existing.code}*.`);
+  const row: any = await prisma.purseProposal.create({ data: { code: `P${crypto.randomInt(1000, 10000)}`, purseId: p.purseId, proposerId: p.proposerId, kind: "claim", destination: "member", toUserId: loan.userId, amount: loan.principal } });
   await prisma.purseVote.create({ data: { proposalId: row.id, userId: p.proposerId, approve: true } });
   return { proposal: row, notify: pr.members.filter((m: any) => m.userId !== p.proposerId).map((m: any) => ({ userId: m.userId, phone: m.phone })) };
 }
@@ -136,6 +149,7 @@ async function execute(prop: any, now: Date): Promise<VoteResult> {
   if (claimed.count !== 1) return { outcome: "ignored" };
   let loanId: string | null = null;
   const revert = () => prisma.purseProposal.updateMany({ where: { id: prop.id }, data: { status: "open", executedAt: null } });
+  if (prop.kind === "claim") return executeClaim(prop);
   await accrue(prop.purseId, now);
   const pr = await load(prop.purseId);
   const took = await prisma.purse.updateMany({ where: { id: prop.purseId, poolKobo: pr.poolKobo }, data: { poolKobo: (pr.poolKobo as bigint) - (prop.amount as bigint) } });
@@ -159,6 +173,21 @@ async function execute(prop: any, now: Date): Promise<VoteResult> {
   const to: any = prop.toUserId ? await prisma.user.findUnique({ where: { id: prop.toUserId } }) : null;
   const chainTx = loanId ? await lendOnChain(loanId) : await spendProposal(prop);
   return { outcome: "executed", proposal: { ...prop, status: "executed" }, toPhone: to?.phone, ...(chainTx ? { chainTx } : {}) };
+}
+
+/** The purse takes an overdue loan's collateral: the loan closes, and the borrower's locked share covers it. */
+async function executeClaim(prop: any): Promise<VoteResult> {
+  const loan: any = (await openLoans(prop.purseId, prop.toUserId))[0];
+  if (!loan) return { outcome: "executed", proposal: { ...prop, status: "executed" } };
+  const closed = await prisma.purseLoan.updateMany({ where: { id: loan.id, status: "open" }, data: { status: "claimed", closedAt: new Date() } });
+  if (closed.count === 1) {
+    const ltv = ltvPercent();
+    const forfeit = ((loan.principal as bigint) * 100n) / ltv;
+    const m: any = (await prisma.purseMember.findMany({ where: { purseId: prop.purseId, userId: prop.toUserId } }))[0];
+    if (m) await prisma.purseMember.updateMany({ where: { purseId: prop.purseId, userId: prop.toUserId }, data: { lockedKobo: m.lockedKobo > forfeit ? m.lockedKobo - forfeit : 0n } });
+  }
+  const chainTx = closed.count === 1 ? await claimOnChain(loan.id) : null;
+  return { outcome: "executed", proposal: { ...prop, status: "executed" }, ...(chainTx ? { chainTx } : {}) };
 }
 
 /** Pay back a member's open loan in full, with interest. The interest stays in the pool. */
