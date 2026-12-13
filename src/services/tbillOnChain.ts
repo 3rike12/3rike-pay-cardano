@@ -63,23 +63,32 @@ export async function deliverBills(userId: string, units: bigint): Promise<strin
   }
 }
 
-/** Take `units` of tNGN back from this person's address (their key signs; the operator pays the fee). */
+/** Send `units` of tNGN from this person's address to any Cardano address (their key signs; the operator pays the fee). Throws on failure. */
+export async function sendBillsTo(userId: string, units: bigint, to: string): Promise<string> {
+  if (!tbillChainEnabled()) throw new Error("chain off");
+  return shim(async () => {
+    const { lucid } = await get();
+    const key = deriveUserKey(master()!, userId);
+    const from = userAddress(master()!, userId, net());
+    const utxos = (await lucid.utxosAt(from)).filter((u: any) => (u.assets[config.bills.tbillUnit] ?? 0n) > 0n);
+    const have = utxos.reduce((s: bigint, u: any) => s + u.assets[config.bills.tbillUnit], 0n);
+    if (have < units) throw new Error(`holds ${have} tNGN on chain, asked for ${units}`);
+    const tx = await lucid.newTx().collectFrom(utxos).addSignerKey(key.keyHash).pay.ToAddress(to, { [config.bills.tbillUnit]: units, lovelace: 1_500_000n }).complete();
+    return (await tx.sign.withWallet().sign.withPrivateKey(key.sk).complete()).submit();
+  });
+}
+
+/** Take `units` of tNGN back to the operator (a sell). Best effort: null if chain is off or it failed. */
 export async function collectBills(userId: string, units: bigint): Promise<string | null> {
   if (!tbillChainEnabled() || units <= 0n) return null;
   try {
-    return await shim(async () => {
-      const { lucid } = await get();
-      const key = deriveUserKey(master()!, userId);
-      const from = userAddress(master()!, userId, net());
-      const operator: string = await lucid.wallet().address();
-      const utxos = (await lucid.utxosAt(from)).filter((u: any) => (u.assets[config.bills.tbillUnit] ?? 0n) > 0n);
-      const have = utxos.reduce((s: bigint, u: any) => s + u.assets[config.bills.tbillUnit], 0n);
-      if (have < units) throw new Error(`holds ${have} tNGN on chain, asked for ${units}`);
-      const tx = await lucid.newTx().collectFrom(utxos).addSignerKey(key.keyHash).pay.ToAddress(operator, { [config.bills.tbillUnit]: units }).complete();
-      return (await tx.sign.withWallet().sign.withPrivateKey(key.sk).complete()).submit();
-    });
+    const { lucid } = await get();
+    return await sendBillsTo(userId, units, await lucid.wallet().address());
   } catch (e: any) {
     logger.error("tNGN collection failed", { userId, error: e?.message });
     return null;
   }
 }
+
+/** The address where this person's tNGN lives on Cardano. */
+export const billsAddress = (userId: string): string | null => (tbillChainEnabled() ? userAddress(master()!, userId, net()) : null);

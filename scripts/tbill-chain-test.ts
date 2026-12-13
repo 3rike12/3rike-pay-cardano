@@ -1,11 +1,11 @@
-/** On preprod: send 5 tNGN to a test user's derived address, then collect it back. Usage: npx tsx scripts/tbill-chain-test.ts */
+/** On preprod: send 5 tNGN to a test user's derived address, then send it on to another Cardano wallet. Usage: npx tsx scripts/tbill-chain-test.ts */
 import os from "node:os";
 import path from "node:path";
 process.env.CARDANO_NETWORK = "preprod";
 process.env.CARDANO_KEY_FILE = path.join(os.homedir(), ".3rike-cardano-preprod.key");
 process.env.CARDANO_MASTER_FILE = path.join(os.homedir(), ".3rike-preprod-master.hex");
 process.env.CARDANO_TBILL_UNIT = "c51875749448bf240f294f3054eb1a894c83ab79bf7db8f6acfb348d744e474e";
-import { deliverBills, collectBills } from "../src/services/tbillOnChain";
+import { deliverBills, sendBillsTo } from "../src/services/tbillOnChain";
 import { userAddress } from "../src/services/cardano/keys";
 import fs from "node:fs";
 
@@ -22,8 +22,9 @@ async function main() {
   console.log("delivered, tx", d);
   await wait("delivery", async () => (await held(addr)) >= 5_000_000n);
   console.log("user holds", String(await held(addr)));
-  const c = await collectBills(user, 5_000_000n);
-  console.log("collected, tx", c);
+  const outside = "addr_test1vqnjzxptrslrpavskaz3k0amkmwamn40w7gd5eh20v9cghstuflmk";
+  const c = await sendBillsTo(user, 5_000_000n, outside);
+  console.log("sent to an outside wallet, tx", c);
   await wait("collection", async () => (await held(addr)) === 0n);
   console.log("user holds", String(await held(addr)), "done");
 }
