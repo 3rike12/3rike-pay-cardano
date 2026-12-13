@@ -5,6 +5,7 @@ import { deriveUserKey } from "@/services/cardano/keys";
 // signatures. Lucid Evolution is ESM-only, so it is loaded at runtime. The operator wallet pays fees and collateral.
 
 type Network = "Preprod" | "Mainnet";
+export type Assets = Record<string, bigint>;
 export interface ChainConfig {
   network: Network;
   koiosUrl: string;
@@ -64,10 +65,10 @@ export async function purseChain(cfg: ChainConfig) {
   return {
     address,
     operator,
-    /** Put `lovelace` into a purse for these members (WhatsApp user ids). Returns the tx hash. */
-    lock: (memberIds: string[], threshold: number, lovelace: bigint) =>
+    /** Put `assets` (unit -> amount; "lovelace" for ADA) into a purse for these members. A USDCx purse needs ~2 ADA alongside. Returns the tx hash. */
+    lock: (memberIds: string[], threshold: number, assets: Assets) =>
       withShim(async () => {
-        const tx = await lucid.newTx().pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, { lovelace }).complete();
+        const tx = await lucid.newTx().pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, assets).complete();
         return (await tx.sign.withWallet().complete()).submit();
       }),
     /** The purse's UTxOs for this member set. */
@@ -76,19 +77,35 @@ export async function purseChain(cfg: ChainConfig) {
         const d = datumOf(memberIds, threshold);
         return (await lucid.utxosAt(address)).filter((u: any) => u.datum === d);
       }),
-    /** Spend all of a purse's UTxOs, signed by the approving members, paying `lovelace` to `to`; the rest returns to the purse. */
-    spend: (memberIds: string[], threshold: number, approvers: string[], to: string, lovelace: bigint) =>
+    /** What the purse holds on chain, summed per unit. */
+    balance: async (memberIds: string[], threshold: number): Promise<Assets> => {
+      const out: Assets = {};
+      for (const u of await withShim(async () => (await lucid.utxosAt(address)).filter((x: any) => x.datum === datumOf(memberIds, threshold))))
+        for (const [k, v] of Object.entries(u.assets as Assets)) out[k] = (out[k] ?? 0n) + v;
+      return out;
+    },
+    /**
+     * Pay `assets` from the purse to `to`, signed by the approving members. Whatever is left goes back to the purse
+     * exactly (the operator wallet pays the fee), so the purse is never charged for gas.
+     */
+    spend: (memberIds: string[], threshold: number, approvers: string[], to: string, assets: Assets) =>
       withShim(async () => {
-        const utxos = await lucid.utxosAt(address).then((us: any[]) => us.filter((u) => u.datum === datumOf(memberIds, threshold)));
+        const d = datumOf(memberIds, threshold);
+        const utxos = (await lucid.utxosAt(address)).filter((u: any) => u.datum === d);
         if (!utxos.length) throw new Error("This purse has nothing on chain");
-        const keys = memberKeys(approvers);
-        let tx = lucid.newTx().collectFrom(utxos, L.Data.void()).attach.SpendingValidator(script).pay.ToAddress(to, { lovelace });
-        const total = utxos.reduce((s: bigint, u: any) => s + u.assets.lovelace, 0n);
-        if (total - lovelace >= 2_000_000n)
-          tx = tx.pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, { lovelace: total - lovelace - 500_000n });
-        for (const k of keys) tx = tx.addSignerKey(k.keyHash);
+        const total: Assets = {};
+        for (const u of utxos) for (const [k, v] of Object.entries(u.assets as Assets)) total[k] = (total[k] ?? 0n) + v;
+        const left: Assets = { ...total };
+        for (const [k, v] of Object.entries(assets)) {
+          if ((total[k] ?? 0n) < v) throw new Error(`The purse holds less ${k === "lovelace" ? "ADA" : "of that token"} than that`);
+          left[k] = total[k] - v;
+          if (left[k] === 0n && k !== "lovelace") delete left[k];
+        }
+        let tx = lucid.newTx().collectFrom(utxos, L.Data.void()).attach.SpendingValidator(script).pay.ToAddress(to, assets);
+        if (Object.values(left).some((v) => v > 0n)) tx = tx.pay.ToContract(address, { kind: "inline", value: d }, left);
+        for (const k of memberKeys(approvers)) tx = tx.addSignerKey(k.keyHash);
         let s = (await tx.complete()).sign.withWallet();
-        for (const k of keys) s = s.sign.withPrivateKey(k.sk);
+        for (const k of memberKeys(approvers)) s = s.sign.withPrivateKey(k.sk);
         return (await s.complete()).submit();
       }),
     awaitTx: (hash: string) => withShim(() => lucid.awaitTx(hash, 3000)),

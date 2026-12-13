@@ -1,3 +1,4 @@
+import { lockPurse } from "@/services/purseOnChain";
 import crypto from "node:crypto";
 import { prisma } from "@/db/prisma";
 import { config } from "@/config";
@@ -105,7 +106,7 @@ export async function resolveInvitation(userId: string, name?: string): Promise<
   return hit.length === 0 ? "none" : "many";
 }
 
-export type RespondResult = { outcome: "approved"; purse: PurseView; activated: boolean } | { outcome: "declined"; purse: PurseView } | { outcome: "ignored" };
+export type RespondResult = { outcome: "approved"; purse: PurseView; activated: boolean; chainTx?: string } | { outcome: "declined"; purse: PurseView } | { outcome: "ignored" };
 
 /** Approve (locks the share) or decline (cancels the purse and returns every locked share). */
 export async function respond(p: { userId: string; purseId: string; approve: boolean }): Promise<RespondResult> {
@@ -135,7 +136,8 @@ export async function respond(p: { userId: string; purseId: string; approve: boo
     const r = await prisma.purse.updateMany({ where: { id: p.purseId, state: "pending" }, data: { state: "active", poolKobo: after.members.reduce((t: bigint, m: any) => t + m.lockedKobo, 0n), accruedAt: new Date() } });
     activated = r.count === 1;
   }
-  return { outcome: "approved", purse: view(await load(p.purseId)), activated };
+  const chainTx = activated ? await lockPurse(p.purseId) : null;
+  return { outcome: "approved", purse: view(await load(p.purseId)), activated, ...(chainTx ? { chainTx } : {}) };
 }
 
 /** The creator pulls a purse that is still waiting. */

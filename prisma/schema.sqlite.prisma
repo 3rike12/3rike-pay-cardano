@@ -657,6 +657,7 @@ model Purse {
   contribution BigInt                    // each member's share, in kobo
   state        String   @default("pending")
   chainAddress String?                   // the script address on Cardano, once there is one
+  chainTx      String?                   // the transaction that locked the purse on chain
   poolKobo     BigInt   @default(0)      // the money in the purse that is not lent out
   rateBps      Int      @default(0)      // yearly yield on the pool, simple interest
   accruedAt    DateTime @default(now())  // yield has been added up to here
@@ -697,6 +698,7 @@ model PurseProposal {
   toAddress   String?
   amount      BigInt                          // kobo
   status      String    @default("open")
+  chainTx     String?                         // the on-chain transaction that moved the money
   createdAt   DateTime  @default(now())
   executedAt  DateTime?
 

@@ -1,3 +1,4 @@
+import { spendProposal } from "@/services/purseOnChain";
 import crypto from "node:crypto";
 import { prisma } from "@/db/prisma";
 import { config } from "@/config";
@@ -103,7 +104,7 @@ export async function propose(p: {
 
 export type VoteResult =
   | { outcome: "recorded"; proposal: ProposalView; approvals: number; needed: number }
-  | { outcome: "executed"; proposal: ProposalView; toPhone?: string }
+  | { outcome: "executed"; proposal: ProposalView; toPhone?: string; chainTx?: string }
   | { outcome: "rejected"; proposal: ProposalView }
   | { outcome: "ignored" };
 
@@ -154,7 +155,8 @@ async function execute(prop: any, now: Date): Promise<VoteResult> {
     throw e;
   }
   const to: any = prop.toUserId ? await prisma.user.findUnique({ where: { id: prop.toUserId } }) : null;
-  return { outcome: "executed", proposal: { ...prop, status: "executed" }, toPhone: to?.phone };
+  const chainTx = await spendProposal(prop);
+  return { outcome: "executed", proposal: { ...prop, status: "executed" }, toPhone: to?.phone, ...(chainTx ? { chainTx } : {}) };
 }
 
 /** Pay back a member's open loan in full, with interest. The interest stays in the pool. */
