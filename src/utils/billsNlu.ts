@@ -10,10 +10,12 @@ export type BillsRequest =
   | { intent: "borrow"; naira: number }
   | { intent: "loans" }
   | { intent: "repay" }
+  | { intent: "transfer"; amount: number; address: string }
+  | { intent: "wallet" }
   | { intent: "faucet" }
   | { intent: "help" };
 
-const BILL = String.raw`(?:t[\s-]?bills?|treasury[\s-]?bills?|(?:ngn|naira)[\s-]?(?:t[\s-]?)?bills?)`;
+const BILL = String.raw`(?:t[\s-]?bills?|treasury[\s-]?bills?|(?:ngn|naira)[\s-]?(?:t[\s-]?)?bills?|tngn)`;
 const BILL_RE = new RegExp(String.raw`\b${BILL}\b`, "i");
 
 /** The first naira amount in the text ("₦5,000", "5k", "5000 naira"), or null. */
@@ -35,6 +37,12 @@ export function parseBillsRequest(input: string): BillsRequest | null {
     const naira = amountIn(t);
     return naira ? { intent: "borrow", naira } : { intent: "help" };
   }
+  const addr = t.match(/\b(addr(?:_test)?1[a-z0-9]{50,110})\b/);
+  if (addr && /^(?:please |pls )?(?:send|transfer|move)\b/.test(t) && /\btngn\b|\bt[\s-]?bills?\b/.test(t)) {
+    const amount = amountIn(t.replace(addr[1], " "));
+    return amount ? { intent: "transfer", amount, address: addr[1] } : { intent: "help" };
+  }
+  if (/^(?:my|show my|what\W?s my)\s+(?:tngn |cardano |t[\s-]?bills? )?(?:wallet|address)\b/.test(t) && /tngn|cardano|bill/.test(t)) return { intent: "wallet" };
   if (!hasBill) return null;
   if (/^(?:my|show my|check my|view my|see my|what\W?s my|how are my|how is my)\b/.test(t) || /^(?:t[\s-]?bills?|treasury[\s-]?bills?)$/.test(t)) return { intent: "holdings" };
   if (/^(?:please |pls )?(?:sell|cash out|redeem|withdraw|liquidate)\b/.test(t)) return { intent: "sell", ...(amountIn(t) ? { naira: amountIn(t)! } : {}) };

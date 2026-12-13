@@ -21,6 +21,7 @@ const HELP = [
   "• *get test naira*: free test naira to play with",
   "• *buy ₦5000 of tbills*: put naira into T-bills",
   "• *my tbills*: what you hold and what it's worth",
+  "• *my tngn wallet*: your Cardano address; *send 100 tngn to addr…* sends it to any Cardano wallet",
   "• *sell my tbills*: cash out to your naira wallet",
   "• *borrow ₦2000 against my tbills*: a loan, with your bills as security",
   "• *my loan* / *repay my loan*",
@@ -56,6 +57,16 @@ export function createBillsBot(deps: BillsBotDeps) {
           const limit = await bills.borrowLimit(user.id);
           if (limit > 0) lines.push("", `You can borrow up to ${m(limit)} against them.`);
           await say(phone, lines.join("\n"));
+          return true;
+        }
+        case "wallet": {
+          const a = bills.walletAddress(user.id);
+          await say(phone, a ? `Your tNGN lives at this Cardano address:\n\n${a}\n\nSend *send 100 tngn to addr…* to move it to any Cardano wallet.` : "tNGN on Cardano isn't switched on yet.");
+          return true;
+        }
+        case "transfer": {
+          const tx = await bills.sendOut({ reference: ref("bill-send"), userId: user.id, units: BigInt(Math.round(req.amount * 1e6)), to: req.address });
+          await say(phone, `✅ Sent ${req.amount} tNGN to ${req.address.slice(0, 14)}…\n\nTransaction: ${tx}\nIt shows up in that wallet in a minute or so.`);
           return true;
         }
         case "buy": {

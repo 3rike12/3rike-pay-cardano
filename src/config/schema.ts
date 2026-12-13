@@ -40,6 +40,7 @@ export const RULES: Record<string, Rule> = {
   BILLS_VENUE: e("", "sim"),
   BILLS_RATE_PERCENT: n(0, 100),
   BILLS_MIN_NGN: n(1, 10000000),
+  CARDANO_TBILL_UNIT: { t: "string" },
   // Purses: the yearly yield on the money in a shared fund.
   PURSE_YIELD_PERCENT: n(0, 100),
   BILLS_LTV_PERCENT: n(1, 95),

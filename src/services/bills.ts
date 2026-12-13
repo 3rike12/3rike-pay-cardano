@@ -4,6 +4,7 @@ import { InsufficientTestFunds, testBalance, testPost } from "@/services/testAcc
 import { OrderRefused } from "@/services/orderErrors";
 import type { StockVenue } from "@/services/stockVenue";
 import { createLogger } from "@/utils/logger";
+import { billsAddress, deliverBills, collectBills, sendBillsTo, tbillChainEnabled } from "@/services/tbillOnChain";
 
 const logger = createLogger("bills");
 
@@ -163,8 +164,10 @@ export async function drive(reference: string): Promise<BillOrderResult> {
       logger.error("Venue reported a fill with no amount; leaving the bill order for review", { reference });
     } else if (o.side === "buy") {
       await testPost({ userId: o.userId, key: key("fill"), billUnits: result.tokenUnits, reason: "bills bought" });
+      await deliverBills(o.userId, result.tokenUnits); // tNGN to their address on Cardano (test money; best effort)
       await move(reference, "funded", "filled", { units: result.tokenUnits });
     } else {
+      await collectBills(o.userId, o.units); // tNGN back from their address (best effort)
       const naira = floorKobo(nairaOf(result.usdcUnits));
       await testPost({ userId: o.userId, key: key("sell-credit"), nairaMinor: kobo(naira), reason: "bills sold" });
       await move(reference, "funded", "filled", { naira });
@@ -259,3 +262,32 @@ export async function repay(p: { userId: string; now?: number }): Promise<LoanVi
   await prisma.billLoan.updateMany({ where: { id: loan.id }, data: { status: "repaid" } });
   return { ...view(loan, now), owed, status: "repaid" };
 }
+
+// --------------------------------------------
+// Sending tNGN out to any Cardano wallet (what a bill is good for on chain, for now)
+// --------------------------------------------
+
+export const isCardanoAddress = (a: string) => /^(addr1|addr_test1)[a-z0-9]{50,110}$/.test(a);
+
+/** Send `units` bills (tNGN) from a person's holding to a Cardano address. Debits first, gives it back if the chain refuses. */
+export async function sendOut(p: { reference: string; userId: string; units: bigint; to: string }): Promise<string> {
+  need();
+  if (!tbillChainEnabled()) throw new OrderRefused("Sending tNGN to a wallet isn't switched on yet.");
+  if (!isCardanoAddress(p.to)) throw new OrderRefused("That doesn't look like a Cardano address (it starts with addr1… or addr_test1…).");
+  if (p.units <= 0n) throw new OrderRefused("Tell me how much tNGN to send.");
+  try {
+    await testPost({ userId: p.userId, key: `bill-send-debit:${p.reference}`, billUnits: -p.units, reason: "tNGN sent out" });
+  } catch (error: any) {
+    if (error instanceof InsufficientTestFunds) throw new OrderRefused("You don't have that much tNGN.");
+    throw error;
+  }
+  try {
+    return await sendBillsTo(p.userId, p.units, p.to);
+  } catch (error: any) {
+    logger.error("tNGN send failed, giving it back", { reference: p.reference, error: error?.message });
+    await testPost({ userId: p.userId, key: `bill-send-refund:${p.reference}`, billUnits: p.units, reason: "tNGN send refunded" });
+    throw new OrderRefused("That didn't go through, so your tNGN is still with you. Try again in a moment.");
+  }
+}
+
+export const walletAddress = (userId: string): string | null => billsAddress(userId);

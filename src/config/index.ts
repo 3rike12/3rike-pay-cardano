@@ -256,6 +256,8 @@ export const config = {
     /** Yearly growth of the pilot bill, in percent. */
     ratePercent: Number(process.env.BILLS_RATE_PERCENT || 12),
     minNgn: Number(process.env.BILLS_MIN_NGN || 100),
+    /** tNGN on Cardano (policy id + hex name); empty keeps the bills off chain. */
+    tbillUnit: process.env.CARDANO_TBILL_UNIT || "",
     /** A loan may be at most this percent of the bills' value. */
     ltvPercent: Number(process.env.BILLS_LTV_PERCENT || 50),
     /** Simple yearly interest on a loan, in percent. */
