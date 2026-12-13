@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { config } from "@/config";
+import { TAG_LABEL, tagMeta } from "@/services/cardano/tag";
 import { logger } from "@/utils/logger";
 import { deriveUserKey, userAddress } from "@/services/cardano/keys";
 
@@ -54,7 +55,7 @@ export async function deliverBills(userId: string, units: bigint): Promise<strin
     return await shim(async () => {
       const { lucid } = await get();
       const to = userAddress(master()!, userId, net());
-      const tx = await lucid.newTx().pay.ToAddress(to, { [config.bills.tbillUnit]: units, lovelace: 1_500_000n }).complete();
+      const tx = await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("tngn-buy")).pay.ToAddress(to, { [config.bills.tbillUnit]: units, lovelace: 1_500_000n }).complete();
       return (await tx.sign.withWallet().complete()).submit();
     });
   } catch (e: any) {
@@ -73,7 +74,7 @@ export async function sendBillsTo(userId: string, units: bigint, to: string): Pr
     const utxos = (await lucid.utxosAt(from)).filter((u: any) => (u.assets[config.bills.tbillUnit] ?? 0n) > 0n);
     const have = utxos.reduce((s: bigint, u: any) => s + u.assets[config.bills.tbillUnit], 0n);
     if (have < units) throw new Error(`holds ${have} tNGN on chain, asked for ${units}`);
-    const tx = await lucid.newTx().collectFrom(utxos).addSignerKey(key.keyHash).pay.ToAddress(to, { [config.bills.tbillUnit]: units, lovelace: 1_500_000n }).complete();
+    const tx = await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("tngn-send")).collectFrom(utxos).addSignerKey(key.keyHash).pay.ToAddress(to, { [config.bills.tbillUnit]: units, lovelace: 1_500_000n }).complete();
     return (await tx.sign.withWallet().sign.withPrivateKey(key.sk).complete()).submit();
   });
 }
