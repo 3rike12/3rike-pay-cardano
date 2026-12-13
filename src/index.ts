@@ -6,6 +6,8 @@ import { relay } from "@/services/relay";
 import { setTreasurySigner } from "@/services/withdrawal";
 import { createPrivySigner } from "@/services/privySigner";
 import { startStockScheduler } from "@/services/stockScheduler";
+import { setBills } from "@/services/bills";
+import { createSimBillsVenue } from "@/services/venues/simBills";
 import { registerConfiguredVenue } from "@/services/stockVenueSetup";
 import { verifyConfiguredModel } from "@/services/llm";
 import { logConcordiumStatus } from "@/services/concordium";
@@ -163,6 +165,9 @@ async function main() {
 
   // Stocks need a trading venue; without a complete configuration they stay off.
   registerConfiguredVenue();
+  if (config.bills.venue === "sim") {
+    setBills({ venue: createSimBillsVenue({ ratePercent: config.bills.ratePercent, epochMs: Date.UTC(2026, 0, 1) }), token: { address: "0x0000000000000000000000000000000000000000", decimals: 6 } });
+  }
   void logConcordiumStatus(); // one line at boot: adult check on/off, verifier health, badge
   void verifyConfiguredModel(); // logs a clear line at boot if the research model is not available to the key
 

@@ -39,6 +39,9 @@ export const RULES: Record<string, Rule> = {
   // Contracts the treasury may call or approve. Public addresses; changing them is a reviewed change.
   STOCKS_0X_ALLOWED_TARGETS: { t: "addresses" },
   // Naira T-bills (test money only, Cardano branch). Off until a Cardano venue is registered (see CARDANO.md).
+  // "sim" = the pilot bill: priced by the clock at BILLS_RATE_PERCENT a year, test money only.
+  BILLS_VENUE: e("", "sim"),
+  BILLS_RATE_PERCENT: n(0, 100),
   BILLS_MIN_NGN: n(1, 10000000),
   BILLS_LTV_PERCENT: n(1, 95),
   BILLS_LOAN_RATE_PERCENT: n(0, 200),

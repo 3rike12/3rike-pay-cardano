@@ -252,6 +252,9 @@ export const config = {
    * test naira against bills.
    */
   bills: {
+    venue: process.env.BILLS_VENUE || "",
+    /** Yearly growth of the pilot bill, in percent. */
+    ratePercent: Number(process.env.BILLS_RATE_PERCENT || 18),
     minNgn: Number(process.env.BILLS_MIN_NGN || 100),
     /** A loan may be at most this percent of the bills' value. */
     ltvPercent: Number(process.env.BILLS_LTV_PERCENT || 50),

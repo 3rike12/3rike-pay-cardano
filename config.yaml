@@ -33,6 +33,9 @@ stocks:
   # The only contracts the treasury may call or approve (comma separated). On Base: 0x's AllowanceHolder.
   # The Privy policy for the treasury wallet must allow the same addresses and nothing else.
   STOCKS_0X_ALLOWED_TARGETS: "0x0000000000001fF3684f28c67538d4D072C22734"
+  # Naira T-bills (pilot, test money): "sim" turns them on. The bill grows BILLS_RATE_PERCENT a year; no chain or broker.
+  BILLS_VENUE: sim
+  BILLS_RATE_PERCENT: 18
 
 assistant:
   # The research assistant and the intent engine. The API key (STOCKS_LLM_API_KEY) stays in the environment.
