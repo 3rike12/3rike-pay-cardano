@@ -26,10 +26,10 @@ async function main() {
   const keyHash = L.getAddressDetails(addr).paymentCredential.hash;
   const policy = L.scriptFromNative({ type: "sig", keyHash });
   const policyId = L.mintingPolicyToId(policy);
-  const unit = policyId + Buffer.from("tNGNBILL").toString("hex");
+  const unit = policyId + Buffer.from("tNGN").toString("hex");
   const tx = await lucid.newTx().mintAssets({ [unit]: bills * 1_000_000n }).attach.MintingPolicy(policy).complete();
   const hash = await (await tx.sign.withWallet().complete()).submit();
-  console.log(JSON.stringify({ policyId, unit, name: "tNGNBILL", decimals: 6, minted: String(bills), tx: hash }));
+  console.log(JSON.stringify({ policyId, unit, name: "tNGN", decimals: 6, minted: String(bills), tx: hash }));
   await lucid.awaitTx(hash, 3000);
   console.log("confirmed");
 }
