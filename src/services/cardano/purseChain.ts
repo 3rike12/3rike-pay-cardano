@@ -1,7 +1,6 @@
 import { PURSE_SCRIPT_CODE } from "@/services/cardano/purseScript";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { LOAN_SCRIPT_CODE } from "@/services/cardano/loanScript";
-import { TAG_LABEL, tagMeta } from "@/services/cardano/tag";
 import { deriveUserKey, userAddress } from "@/services/cardano/keys";
 
 // Purse money on Cardano: lock at the purse script address with the members in an inline datum, spend with the members'
@@ -100,7 +99,7 @@ export async function purseChain(cfg: ChainConfig) {
     /** Put `assets` (unit -> amount; "lovelace" for ADA) into a purse for these members. A USDCx purse needs ~2 ADA alongside. Returns the tx hash. */
     lock: (memberIds: string[], threshold: number, assets: Assets) =>
       withShim(async () => {
-        const tx = await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("purse-lock")).pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, assets).complete();
+        const tx = await lucid.newTx().pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, assets).complete();
         return finish(await tx.sign.withWallet().complete());
       }),
     /** The purse's UTxOs for this member set. */
@@ -134,7 +133,7 @@ export async function purseChain(cfg: ChainConfig) {
             left[k] -= v;
             if (left[k] === 0n && k !== "lovelace") delete left[k];
           }
-        let tx = lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("purse-spend")).collectFrom(utxos, L.Data.void()).attach.SpendingValidator(script);
+        let tx = lucid.newTx().collectFrom(utxos, L.Data.void()).attach.SpendingValidator(script);
         for (const o of outputs) tx = o.datum ? tx.pay.ToContract(o.address, { kind: "inline", value: o.datum }, o.assets) : tx.pay.ToAddress(o.address, o.assets);
         if (Object.values(left).some((v) => v > 0n)) tx = tx.pay.ToContract(address, { kind: "inline", value: d }, left);
         for (const k of memberKeys(approvers)) tx = tx.addSignerKey(k.keyHash);
@@ -175,7 +174,7 @@ export async function purseChain(cfg: ChainConfig) {
         if ((heldMine[t.unit] ?? 0n) < due) throw new Error("The borrower's address holds less than the loan is worth now");
         const back: Assets = { ...heldMine, [t.unit]: heldMine[t.unit] - due };
         if (back[t.unit] === 0n) delete back[t.unit];
-        let tx = lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("loan-repay")).collectFrom(loans, L.Data.to(new L.Constr(0, []))).collectFrom(mine).attach.SpendingValidator(loanScript)
+        let tx = lucid.newTx().collectFrom(loans, L.Data.to(new L.Constr(0, []))).collectFrom(mine).attach.SpendingValidator(loanScript)
           .pay.ToContract(address, { kind: "inline", value: purseDatum }, { [t.unit]: due })
           .pay.ToContract(address, { kind: "inline", value: purseDatum }, collateral)
           .addSignerKey(bk.keyHash).validTo(Number(upper));
@@ -190,7 +189,7 @@ export async function purseChain(cfg: ChainConfig) {
         if (!loans.length) throw new Error("That loan is not on chain");
         const collateral: Assets = {};
         for (const u of loans) for (const [k, v] of Object.entries(u.assets as Assets)) collateral[k] = (collateral[k] ?? 0n) + v;
-        let tx = lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("loan-claim")).collectFrom(loans, L.Data.to(new L.Constr(1, []))).attach.SpendingValidator(loanScript)
+        let tx = lucid.newTx().collectFrom(loans, L.Data.to(new L.Constr(1, []))).attach.SpendingValidator(loanScript)
           .pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, collateral).validFrom(now);
         for (const k of memberKeys(approvers)) tx = tx.addSignerKey(k.keyHash);
         let sb = (await tx.complete()).sign.withWallet();
@@ -199,7 +198,7 @@ export async function purseChain(cfg: ChainConfig) {
       }),
     /** Send USDCx from the operator wallet to an address (used to fund a borrower's repayment in the demo). */
     topUp: (to: string, assets: Assets) =>
-      withShim(async () => (await (await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("send")).pay.ToAddress(to, assets).complete()).sign.withWallet().complete()).submit()),
+      withShim(async () => (await (await lucid.newTx().pay.ToAddress(to, assets).complete()).sign.withWallet().complete()).submit()),
     /** Submit a transaction that was signed earlier. Safe to repeat: the ledger refuses the same transaction twice. */
     submitSigned: (cbor: string): Promise<string> => withShim(() => lucid.config().provider.submitTx(cbor)),
     /** Has this transaction been confirmed on chain? */
@@ -233,7 +232,7 @@ export async function purseChain(cfg: ChainConfig) {
   await withShim(async () => {
     const ok = (await lucid.wallet().getUtxos()).some((u: any) => Object.keys(u.assets).length === 1 && u.assets.lovelace >= 5_000_000n);
     if (ok) return;
-    const tx = await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("collateral")).pay.ToAddress(operator, { lovelace: 6_000_000n }).complete();
+    const tx = await lucid.newTx().pay.ToAddress(operator, { lovelace: 6_000_000n }).complete();
     const hash = await (await tx.sign.withWallet().complete()).submit();
     await self.awaitTx(hash);
   });
