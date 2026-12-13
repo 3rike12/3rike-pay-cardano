@@ -20,3 +20,9 @@ export function deriveUserKey(master: Uint8Array | string, userId: string): User
   const keyHash = Buffer.from(blake2b(ed25519.getPublicKey(secret), { dkLen: 28 })).toString("hex");
   return { sk: bech32.encode("ed25519_sk", bech32.toWords(secret), 200), keyHash };
 }
+
+/** The enterprise address of a user's derived key: where money sent to that user lands on chain. */
+export function userAddress(master: Uint8Array | string, userId: string, network: "preprod" | "mainnet"): string {
+  const bytes = Uint8Array.from([network === "mainnet" ? 0x61 : 0x60, ...Buffer.from(deriveUserKey(master, userId).keyHash, "hex")]);
+  return bech32.encode(network === "mainnet" ? "addr" : "addr_test", bech32.toWords(bytes), 200);
+}

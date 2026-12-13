@@ -1,3 +1,4 @@
+import { explorerUrl } from "@/services/purseOnChain";
 import { parsePurseRequest, parseProposalAnswer } from "@/utils/purseNlu";
 import * as funds from "@/services/purseFunds";
 import { OrderRefused } from "@/services/orderErrors";
@@ -50,7 +51,7 @@ export function createPurseBot(deps: PurseBotDeps) {
         return true;
       }
       const amt = kobo(r.proposal.amount);
-      await say(phone, `✅ Approved and done: ${amt} (${a.code}).`);
+      await say(phone, `✅ Approved and done: ${amt} (${a.code}).${r.chainTx ? `\nOn chain: ${explorerUrl(r.chainTx)}` : ""}`);
       for (const m of others) await say(m.phone, `✅ *${a.code}* went through: ${amt}.`).catch(() => undefined);
       if (r.toPhone && r.proposal.kind === "spend") await say(r.toPhone, `You received ${amt} from a purse.`).catch(() => undefined);
       return true;
@@ -94,7 +95,7 @@ export function createPurseBot(deps: PurseBotDeps) {
             return true;
           }
           if (r.activated) {
-            await say(phone, `✅ You're in. Everyone approved, so *${r.purse.name}* is open with ${kobo(r.purse.total)} locked.`);
+            await say(phone, `✅ You're in. Everyone approved, so *${r.purse.name}* is open with ${kobo(r.purse.total)} locked.${r.chainTx ? `\nOn chain: ${explorerUrl(r.chainTx)}` : ""}`);
             for (const m of r.purse.members.filter((m) => m.userId !== user.id)) await say(m.phone, `✅ *${r.purse.name}* is open: everyone approved. ${kobo(r.purse.total)} is in the purse.`).catch(() => undefined);
           } else {
             const left = r.purse.members.filter((m) => m.status === "invited").length;

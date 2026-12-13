@@ -14,20 +14,20 @@ async function main() {
   const ids = ["2348000000001", "2348000000002", "2348000000003"];
   console.log("purse address", c.address);
   if (!(await c.utxos(ids, 2)).length) {
-    const h = await c.lock(ids, 2, 12_000_000n);
+    const h = await c.lock(ids, 2, { lovelace: 12_000_000n });
     console.log("locked, tx", h);
     await c.awaitTx(h);
   }
   console.log("on chain:", (await c.utxos(ids, 2)).map((u: any) => String(u.assets.lovelace)));
   try {
-    await c.spend(ids, 2, [ids[0]], c.operator, 5_000_000n);
+    await c.spend(ids, 2, [ids[0]], c.operator, { lovelace: 3_000_000n });
     console.log("FAIL: one approval spent");
     process.exit(1);
   } catch (e: any) {
     console.log("ok: one approval rejected");
   }
-  const h = await c.spend(ids, 2, [ids[0], ids[2]], c.operator, 5_000_000n);
-  console.log("spent 5 ADA with two approvals, tx", h);
+  const h = await c.spend(ids, 2, [ids[0], ids[2]], c.operator, { lovelace: 2_000_000n });
+  console.log("spent 2 ADA with two approvals, tx", h);
   await c.awaitTx(h);
   console.log("left in purse:", (await c.utxos(ids, 2)).map((u: any) => String(u.assets.lovelace)));
 }
