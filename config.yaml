@@ -32,6 +32,8 @@ stocks:
   # Naira T-bills (pilot, test money): "sim" turns them on. The bill grows BILLS_RATE_PERCENT a year (12, same as the loans and purses); no chain or broker.
   BILLS_VENUE: sim
   BILLS_RATE_PERCENT: 12
+  # tNGN on Cardano preprod (test token, policy id + hex name): buys send it to the buyer, sells take it back. Empty = no chain.
+  CARDANO_TBILL_UNIT: c51875749448bf240f294f3054eb1a894c83ab79bf7db8f6acfb348d744e474e
   # Purses (shared funds): yearly yield on the money in the purse, percent.
   PURSE_YIELD_PERCENT: 12
 

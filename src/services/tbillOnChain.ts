@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { config } from "@/config";
 import { logger } from "@/utils/logger";
 import { deriveUserKey, userAddress } from "@/services/cardano/keys";
 
@@ -9,14 +10,14 @@ import { deriveUserKey, userAddress } from "@/services/cardano/keys";
 // the environment is set up; a chain failure is logged and never undoes the bot's answer (the test ledger is the record).
 //
 //   CARDANO_NETWORK / CARDANO_KEY_FILE / CARDANO_MASTER_SECRET|FILE   as in purseOnChain.ts
-//   CARDANO_TBILL_UNIT     policy id + hex name of tNGN
+//   CARDANO_TBILL_UNIT     in config.yaml: policy id + hex name of tNGN
 // ============================================
 
 const env = process.env;
 const net = () => (env.CARDANO_NETWORK === "mainnet" ? "mainnet" : "preprod");
 const sk = (): string | null => env.CARDANO_SECRET_KEY || (env.CARDANO_KEY_FILE && fs.existsSync(env.CARDANO_KEY_FILE) ? JSON.parse(fs.readFileSync(env.CARDANO_KEY_FILE, "utf8")).ed25519_sk : null);
 const master = (): string | null => env.CARDANO_MASTER_SECRET || (env.CARDANO_MASTER_FILE && fs.existsSync(env.CARDANO_MASTER_FILE) ? fs.readFileSync(env.CARDANO_MASTER_FILE, "utf8").trim() : null);
-export const tbillChainEnabled = () => !!(sk() && master() && env.CARDANO_TBILL_UNIT);
+export const tbillChainEnabled = () => !!(sk() && master() && config.bills.tbillUnit);
 
 const loadLucid = (): Promise<any> => new Function("m", "return import(m)")("@lucid-evolution/lucid");
 function koiosFetch(): typeof fetch {
@@ -53,7 +54,7 @@ export async function deliverBills(userId: string, units: bigint): Promise<strin
     return await shim(async () => {
       const { lucid } = await get();
       const to = userAddress(master()!, userId, net());
-      const tx = await lucid.newTx().pay.ToAddress(to, { [env.CARDANO_TBILL_UNIT!]: units, lovelace: 1_500_000n }).complete();
+      const tx = await lucid.newTx().pay.ToAddress(to, { [config.bills.tbillUnit]: units, lovelace: 1_500_000n }).complete();
       return (await tx.sign.withWallet().complete()).submit();
     });
   } catch (e: any) {
@@ -71,10 +72,10 @@ export async function collectBills(userId: string, units: bigint): Promise<strin
       const key = deriveUserKey(master()!, userId);
       const from = userAddress(master()!, userId, net());
       const operator: string = await lucid.wallet().address();
-      const utxos = (await lucid.utxosAt(from)).filter((u: any) => (u.assets[env.CARDANO_TBILL_UNIT!] ?? 0n) > 0n);
-      const have = utxos.reduce((s: bigint, u: any) => s + u.assets[env.CARDANO_TBILL_UNIT!], 0n);
+      const utxos = (await lucid.utxosAt(from)).filter((u: any) => (u.assets[config.bills.tbillUnit] ?? 0n) > 0n);
+      const have = utxos.reduce((s: bigint, u: any) => s + u.assets[config.bills.tbillUnit], 0n);
       if (have < units) throw new Error(`holds ${have} tNGN on chain, asked for ${units}`);
-      const tx = await lucid.newTx().collectFrom(utxos).addSignerKey(key.keyHash).pay.ToAddress(operator, { [env.CARDANO_TBILL_UNIT!]: units }).complete();
+      const tx = await lucid.newTx().collectFrom(utxos).addSignerKey(key.keyHash).pay.ToAddress(operator, { [config.bills.tbillUnit]: units }).complete();
       return (await tx.sign.withWallet().sign.withPrivateKey(key.sk).complete()).submit();
     });
   } catch (e: any) {
