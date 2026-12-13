@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { koboToUnits, chainEnabled, explorerUrl } from "@/services/purseOnChain";
+import { koboToUnits, chainEnabled, explorerUrl, USDCX } from "@/services/purseOnChain";
 
 afterEach(() => { delete process.env.CARDANO_NGN_PER_USD; delete process.env.CARDANO_NETWORK; });
 
@@ -11,6 +11,10 @@ describe("purse on chain", () => {
   });
   it("is off without keys, so the test-naira flow is untouched", () => {
     expect(chainEnabled()).toBe(false);
+  });
+  it("knows USDCx on both networks and nothing else", () => {
+    expect(USDCX.mainnet.endsWith("5553444378")).toBe(true);
+    expect(USDCX.preprod.endsWith("5553444378")).toBe(true);
   });
   it("links to the right explorer", () => {
     expect(explorerUrl("ab")).toBe("https://preprod.cardanoscan.io/transaction/ab");
