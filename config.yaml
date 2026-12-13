@@ -33,10 +33,6 @@ stocks:
   # The only contracts the treasury may call or approve (comma separated). On Base: 0x's AllowanceHolder.
   # The Privy policy for the treasury wallet must allow the same addresses and nothing else.
   STOCKS_0X_ALLOWED_TARGETS: "0x0000000000001fF3684f28c67538d4D072C22734"
-  # Naira T-bills: a TEST proof of concept on Base Sepolia (mock bill + mock cNGN, test money only, kept apart from real money).
-  # Public addresses. The Privy policy for the treasury wallet must also allow these two contracts.
-  BILLS_CONTRACT: "0x82a5cb8d8680b29085812f3509f25a7ea65e6b67"
-  BILLS_CNGN_CONTRACT: "0xf99187d177a9c6d35866187a0ee19ba5144ca212"
 
 assistant:
   # The research assistant and the intent engine. The API key (STOCKS_LLM_API_KEY) stays in the environment.

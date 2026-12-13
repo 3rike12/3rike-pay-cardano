@@ -247,16 +247,11 @@ export const config = {
   },
 
   /**
-   * Naira T-bills, a testnet proof of concept: a mock bill priced and paid in a mock cNGN on Base Sepolia. On when both
-   * contracts are set. The treasury wallet (Privy) signs on `caip2`; it must be a Base Sepolia wallet. People use TEST
+   * Naira T-bills, a test-money proof of concept (the Cardano branch). Off until a venue is registered with setBills. People use TEST
    * naira from a separate test ledger (never the real money ledger); cNGN is only how the treasury settles. Loans lend
    * test naira against bills.
    */
   bills: {
-    contract: process.env.BILLS_CONTRACT || "",
-    cngn: process.env.BILLS_CNGN_CONTRACT || "",
-    caip2: process.env.BILLS_CAIP2 || "eip155:84532",
-    rpcUrl: process.env.BILLS_RPC_URL || "https://sepolia.base.org",
     minNgn: Number(process.env.BILLS_MIN_NGN || 100),
     /** A loan may be at most this percent of the bills' value. */
     ltvPercent: Number(process.env.BILLS_LTV_PERCENT || 50),
