@@ -27,12 +27,8 @@ stocks:
   # CONCORDIUM_VERIFIER_URL: http://localhost:8731
   # The research assistant's Concordium Agent Registry badge (testnet). The card at /agent-card.json carries it, and a "Verified agent" line shows under answers once the registry confirms it.
   CONCORDIUM_AGENT_BADGE: JyP9Yd9oX5YxUojmsbb9K
-  # Which venue fills orders. "demo" = six simulated stocks, no real money. "0x" = real (needs the 0x key and Privy treasury).
-  STOCKS_VENUE: 0x
-  # STOCKS_0X_BASE_URL: https://api.0x.org
-  # The only contracts the treasury may call or approve (comma separated). On Base: 0x's AllowanceHolder.
-  # The Privy policy for the treasury wallet must allow the same addresses and nothing else.
-  STOCKS_0X_ALLOWED_TARGETS: "0x0000000000001fF3684f28c67538d4D072C22734"
+  # Which venue fills orders. "demo" = six simulated stocks, no real money (the only venue on the Cardano branch).
+  STOCKS_VENUE: demo
   # Naira T-bills (pilot, test money): "sim" turns them on. The bill grows BILLS_RATE_PERCENT a year; no chain or broker.
   BILLS_VENUE: sim
   BILLS_RATE_PERCENT: 18
@@ -66,9 +62,6 @@ money:
 app:
   # Web pages that may call the API from a browser: any 3rike.com page and its subdomains. Comma separated; *.domain = any subdomain.
   CORS_ORIGINS: "*.3rike.com,3rike.com"
-  # Base Builder Code (public, not a secret): dashboard.base.org -> Settings -> Project Settings -> Builder Code. Looks like bc_b7k3p9da.
-  # Added to the end of every treasury transaction on Base so Base can count them as ours.
-  BASE_BUILDER_CODE: bc_ktz8uj65
   # APP_NAME: 3rike Pay
   # APP_CURRENCY: NGN
   LOG_LEVEL: debug

@@ -34,10 +34,7 @@ export const RULES: Record<string, Rule> = {
   CONCORDIUM_VERIFIER_URL: { t: "url" },
   // The assistant's registry badge (the token address from the Concordium Agent Registry). Public.
   CONCORDIUM_AGENT_BADGE: { t: "string" },
-  STOCKS_VENUE: e("", "0x", "demo"),
-  STOCKS_0X_BASE_URL: { t: "url" },
-  // Contracts the treasury may call or approve. Public addresses; changing them is a reviewed change.
-  STOCKS_0X_ALLOWED_TARGETS: { t: "addresses" },
+  STOCKS_VENUE: e("", "demo"),
   // Naira T-bills (test money only, Cardano branch). Off until a Cardano venue is registered (see CARDANO.md).
   // "sim" = the pilot bill: priced by the clock at BILLS_RATE_PERCENT a year, test money only.
   BILLS_VENUE: e("", "sim"),
@@ -64,8 +61,6 @@ export const RULES: Record<string, Rule> = {
   // app
   APP_NAME: { t: "string" },
   CORS_ORIGINS: { t: "string" },
-  // The Base Builder Code (ERC-8021, from dashboard.base.org): a public tag added to the treasury's Base transactions.
-  BASE_BUILDER_CODE: { t: "string" },
   APP_CURRENCY: { t: "currencies" },
   LOG_LEVEL: e("debug", "info", "warn", "error"),
   LOG_FORMAT: e("json", "pretty"),

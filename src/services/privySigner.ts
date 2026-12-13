@@ -1,4 +1,3 @@
-import { withBuilderCode } from "@/services/builderCode";
 import { PrivyClient } from "@privy-io/node";
 import { config } from "@/config";
 import { createLogger } from "@/utils/logger";
@@ -58,7 +57,7 @@ export function createPrivySigner(client?: PrivyEthereumClient): TreasurySigner 
 
       const result = await privy.wallets().ethereum().sendTransaction(walletId, {
         caip2: BASE_CAIP2,
-        params: { transaction: { to: token, data: withBuilderCode(encodeErc20Transfer(to, amount)), value: "0x0" } },
+        params: { transaction: { to: token, data: encodeErc20Transfer(to, amount), value: "0x0" } },
         ...(sponsorGas ? { sponsor: true } : {}),
         ...(reference ? { reference_id: reference.slice(0, 64), idempotency_key: reference.slice(0, 64) } : {}),
         authorization_context: { authorization_private_keys: [key] },

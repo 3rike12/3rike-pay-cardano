@@ -264,15 +264,10 @@ export const config = {
 
   stocks: {
     /**
-     * The trading venue. Off unless STOCKS_VENUE=0x AND every one of STOCKS_0X_API_KEY and
-     * STOCKS_0X_ALLOWED_TARGETS (comma-separated contract addresses the treasury may call or
-     * approve, from 0x's documentation) is set, with the Privy treasury wallet configured.
+     * The trading venue. Off unless STOCKS_VENUE=demo (simulated; no chain trading on this branch).
      */
     venue: {
       kind: process.env.STOCKS_VENUE || "",
-      zeroExApiKey: process.env.STOCKS_0X_API_KEY || "",
-      zeroExAllowedTargets: (process.env.STOCKS_0X_ALLOWED_TARGETS || "").split(",").map((a) => a.trim()).filter(Boolean),
-      zeroExBaseUrl: process.env.STOCKS_0X_BASE_URL || "https://api.0x.org",
     },
     /** Smallest and largest single order, in USD. */
     minOrderUsd: Number(process.env.STOCKS_MIN_ORDER_USD || 1),
@@ -358,13 +353,6 @@ export const config = {
    * PRIVY_AUTHORIZATION_KEY and PRIVY_TREASURY_WALLET_ID turn it on; without
    * them payouts stay manual (`npm run cashout:pending`).
    */
-  /**
-   * Base Builder Code (ERC-8021): marks the treasury's transactions on Base as ours. Register the project at
-   * https://dashboard.base.org and copy Settings -> Project Settings -> Builder Code (it looks like bc_b7k3p9da).
-   * Empty means no suffix is added. Attribution only: it changes nothing about what a transaction does.
-   */
-  builderCode: process.env.BASE_BUILDER_CODE || "",
-
   /**
    * Bankr (docs.bankr.bot), a Base Quest partner. Gives the research assistant a second source on a stock. Create the key at
    * https://bankr.bot/api-keys with readOnly ON. Empty means the assistant works without it.

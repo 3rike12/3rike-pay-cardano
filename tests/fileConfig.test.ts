@@ -22,7 +22,7 @@ describe("config.yaml", () => {
     expect(applied).not.toContain("STOCKS_MAX_ORDER_USD");
   });
   it("refuses a secret, an unknown name, a wrong type and an out of range value, listing every problem", () => {
-    const f = write("STOCKS_LLM_API_KEY: abc\nDATABASE_URL: x\nSTOCKS_MIN_ORDR_USD: 1\nSTOCKS_MAX_SLIPPAGE_BPS: lots\nLOG_LEVEL: loud\nSTOCKS_0X_BASE_URL: http://user:pw@x\n");
+    const f = write("STOCKS_LLM_API_KEY: abc\nDATABASE_URL: x\nSTOCKS_MIN_ORDR_USD: 1\nSTOCKS_MAX_SLIPPAGE_BPS: lots\nLOG_LEVEL: loud\nSTOCKS_LLM_BASE_URL: http://user:pw@x\n");
     try {
       applyFileConfig(f, {});
       throw new Error("should have thrown");
@@ -34,7 +34,7 @@ describe("config.yaml", () => {
       expect(all).toContain("STOCKS_MIN_ORDR_USD: is not a setting");
       expect(all).toContain("STOCKS_MAX_SLIPPAGE_BPS: must be a number");
       expect(all).toContain("LOG_LEVEL: must be one of");
-      expect(all).toContain("STOCKS_0X_BASE_URL: must be an https URL");
+      expect(all).toContain("STOCKS_LLM_BASE_URL: must be an https URL");
     }
   });
   it("nothing is applied when the file is invalid", () => {
@@ -49,12 +49,6 @@ describe("config.yaml", () => {
     applyFileConfig(write("RAIL_AUTORAMP_MIN_USD: 7\nSTOCKS_VENUE: demo\nPAYCREST_CURRENCIES: [NGN, KES]\nSTOCKS_BLOCK_US: false\n"), env);
     expect(env.RAIL_AUTORAMP_MIN_USD).toBe("7");
     expect(env.PAYCREST_CURRENCIES).toBe("NGN,KES");
-  });
-  it("allowed targets must be contract addresses", () => {
-    const env: NodeJS.ProcessEnv = {};
-    applyFileConfig(write("STOCKS_0X_ALLOWED_TARGETS: '0x0000000000001fF3684f28c67538d4D072C22734'\n"), env);
-    expect(env.STOCKS_0X_ALLOWED_TARGETS).toBe("0x0000000000001fF3684f28c67538d4D072C22734");
-    expect(() => applyFileConfig(write("STOCKS_0X_ALLOWED_TARGETS: '0x123'\n"), {})).toThrow(/contract addresses/);
   });
   it("a missing file changes nothing; a broken one is refused", () => {
     const env: NodeJS.ProcessEnv = {};
