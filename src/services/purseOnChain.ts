@@ -21,13 +21,13 @@ import { userAddress } from "@/services/cardano/keys";
 // ============================================
 
 const env = process.env;
-const network = () => (env.CARDANO_NETWORK === "mainnet" ? "mainnet" : "preprod");
+export const network = () => (env.CARDANO_NETWORK === "mainnet" ? "mainnet" : "preprod");
 const readSk = (): string | null => {
   if (env.CARDANO_SECRET_KEY) return env.CARDANO_SECRET_KEY;
   if (env.CARDANO_KEY_FILE && fs.existsSync(env.CARDANO_KEY_FILE)) return JSON.parse(fs.readFileSync(env.CARDANO_KEY_FILE, "utf8")).ed25519_sk;
   return null;
 };
-const readMaster = (): string | null => env.CARDANO_MASTER_SECRET || (env.CARDANO_MASTER_FILE && fs.existsSync(env.CARDANO_MASTER_FILE) ? fs.readFileSync(env.CARDANO_MASTER_FILE, "utf8").trim() : null);
+export const readMaster = (): string | null => env.CARDANO_MASTER_SECRET || (env.CARDANO_MASTER_FILE && fs.existsSync(env.CARDANO_MASTER_FILE) ? fs.readFileSync(env.CARDANO_MASTER_FILE, "utf8").trim() : null);
 
 export const chainEnabled = () => !!(readSk() && readMaster());
 export const explorerUrl = (tx: string) => `https://${network() === "mainnet" ? "" : "preprod."}cardanoscan.io/transaction/${tx}`;
@@ -43,12 +43,12 @@ export const USDCX = {
   mainnet: "1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e345553444378",
   preprod: "31dde3db98ad05feb688d4dbb146b3b6054e1246cbcef98c79b0bf665553444378",
 } as const;
-const asset = () => USDCX[network()];
+export const asset = () => USDCX[network()];
 /** A purse UTxO also carries ~2 ADA (the ledger requires it); the operator pays it, and it stays with the purse. */
 const withMinAda = (units: bigint) => ({ [asset()]: units, lovelace: 2_000_000n });
 
 let chain: ReturnType<typeof purseChain> | null = null;
-const get = () =>
+export const get = () =>
   (chain ??= purseChain({
     network: network() === "mainnet" ? "Mainnet" : "Preprod",
     koiosUrl: env.KOIOS_URL || (network() === "mainnet" ? "https://api.koios.rest/api/v1" : "https://preprod.koios.rest/api/v1"),
@@ -56,7 +56,7 @@ const get = () =>
     masterSecret: readMaster()!,
   }));
 
-const members = async (purseId: string) => {
+export const members = async (purseId: string) => {
   const p: any = await prisma.purse.findUnique({ where: { id: purseId }, include: { members: true } });
   return { purse: p, ids: (p?.members ?? []).map((m: any) => m.userId as string).sort() as string[] };
 };
@@ -84,7 +84,9 @@ async function doSpend(proposalId: string): Promise<string> {
     prop.destination === "wallet" && prop.toAddress ? prop.toAddress
     : prop.destination === "member" && prop.toUserId ? userAddress(master, prop.toUserId, network())
     : c.operator; // fiat: to the operator wallet, which cashes out
-  return c.spend(ids, purse.threshold, votes.map((v) => v.userId), to, { [asset()]: koboToUnits(prop.amount as bigint) });
+  const units = koboToUnits(prop.amount as bigint);
+  await (await import("@/services/purseYield")).ensureLiquid(prop.purseId, ids, purse.threshold, units, prop.id);
+  return c.spend(ids, purse.threshold, votes.map((v) => v.userId), to, { [asset()]: units });
 }
 
 const loanDays = () => Number(env.CARDANO_LOAN_DAYS || 30);
@@ -107,6 +109,7 @@ async function doLoan(loanId: string): Promise<string> {
   const votes: any[] = prop ? await prisma.purseVote.findMany({ where: { proposalId: prop.id, approve: true } }) : [];
   const c = await get();
   const collateral = (loan.principalUnits * 100n) / ltv();
+  await (await import("@/services/purseYield")).ensureLiquid(loan.purseId, ids, purse.threshold, loan.principalUnits + collateral, loan.id);
   return c.openLoan(ids, purse.threshold, votes.map((v) => v.userId), termsOf(loan), collateral);
 }
 
@@ -138,7 +141,14 @@ async function doClaim(loanId: string): Promise<string> {
   return (await get()).claimLoan(ids, purse.threshold, votes.map((v) => v.userId), termsOf(loan));
 }
 
-registerHandler("lock", { run: doLock, finalize: async (id, tx) => void (await prisma.purse.update({ where: { id }, data: { chainAddress: (await get()).address, chainTx: tx } })) });
+registerHandler("lock", {
+  run: doLock,
+  finalize: async (id, tx) => {
+    await prisma.purse.update({ where: { id }, data: { chainAddress: (await get()).address, chainTx: tx } });
+    // Start earning on Liqwid (a no-op unless PURSE_YIELD_SOURCE=liqwid). Loaded late: purseYield builds on this file.
+    void import("@/services/purseYield").then((m) => m.stakePurse(id)).catch((e) => logger.error("could not start yield", { purseId: id, error: e?.message }));
+  },
+});
 registerHandler("spend", { run: doSpend, finalize: async (id, tx) => void (await prisma.purseProposal.update({ where: { id }, data: { chainTx: tx } })) });
 registerHandler("loan", { run: doLoan, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { chainTx: tx } })) });
 registerHandler("repay", { run: doRepay, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { repayTx: tx } })) });

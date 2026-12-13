@@ -199,6 +199,14 @@ export async function purseChain(cfg: ChainConfig) {
     /** Send USDCx from the operator wallet to an address (used to fund a borrower's repayment in the demo). */
     topUp: (to: string, assets: Assets) =>
       withShim(async () => (await (await lucid.newTx().pay.ToAddress(to, assets).complete()).sign.withWallet().complete()).submit()),
+    /** From a purse's yield wallet back into the purse (with the purse datum), signed by the yield key. */
+    returnToPurse: (memberIds: string[], threshold: number, yieldSk: string, assets: Assets) =>
+      withShim(async () => {
+        const yl = await mk();
+        yl.selectWallet.fromPrivateKey(yieldSk);
+        const tx = await yl.newTx().pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, assets).complete();
+        return finish(await tx.sign.withWallet().complete());
+      }),
     /** Submit a transaction that was signed earlier. Safe to repeat: the ledger refuses the same transaction twice. */
     submitSigned: (cbor: string): Promise<string> => withShim(() => lucid.config().provider.submitTx(cbor)),
     /** Has this transaction been confirmed on chain? */

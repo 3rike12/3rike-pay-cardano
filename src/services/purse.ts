@@ -1,3 +1,4 @@
+import { ledgerRateBps } from "@/services/purseYield";
 import { lockPurse } from "@/services/purseOnChain";
 import crypto from "node:crypto";
 import { prisma } from "@/db/prisma";
@@ -62,7 +63,7 @@ export async function createPurse(p: { creatorId: string; name: string; memberPh
   const n = found.size + 1;
   const created = await prisma.purse.create({
     data: {
-      id, name, creatorId: p.creatorId, threshold: Math.floor(n / 2) + 1, contribution: share, rateBps: Math.round((((config as any).purse?.yieldPercent ?? 12)) * 100),
+      id, name, creatorId: p.creatorId, threshold: Math.floor(n / 2) + 1, contribution: share, rateBps: await ledgerRateBps(),
       members: { create: [
         { userId: p.creatorId, phone: creator?.phone ?? "", status: "approved", lockedKobo: share, respondedAt: new Date() },
         ...[...found.values()].map((m) => ({ userId: m.userId, phone: m.phone })),

@@ -1,3 +1,4 @@
+import "@/services/purseYield"; // registers the Liqwid yield jobs
 import { chainEnabled } from "@/services/purseOnChain";
 import { startChainWorker } from "@/services/chainOutbox";
 import { payApiRouter } from "@/api/pay";
