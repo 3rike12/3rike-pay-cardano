@@ -20,7 +20,8 @@ export function parseProposalAnswer(input: string): { code: string; approve: boo
   return m ? { code: m[2].toUpperCase(), approve: /^(approve|yes|accept)$/i.test(m[1]) } : null;
 }
 
-const WORD = String.raw`(?:purse|pot|group fund|shared fund)s?`;
+// What people call a shared fund. Only compound phrases: a bare "wallet" must keep meaning someone's own wallet ("my tngn wallet").
+const WORD = String.raw`(?:purse|pot|group fund|shared fund|(?:locked |lock |secure |safe )?multi[- ]?(?:sig(?:nature)?[- ]?)?wallet|(?:locked|shared|group|joint|team|family|savings) (?:multi[- ]?)?wallet|multi[- ]?sig|vault|ajo|esusu|thrift)s?`;
 const WORD_RE = new RegExp(String.raw`\b${WORD}\b`, "i");
 const PHONE_RE = /\+?\d[\d\s-]{7,15}\d/g;
 

@@ -25,6 +25,8 @@ const HELP = [
   "• *sell my tbills*: cash out to your naira wallet",
   "• *borrow ₦2000 against my tbills*: a loan, with your bills as security",
   "• *my loan* / *repay my loan*",
+  "",
+  "👛 Want a shared, locked wallet with friends? Say *create a purse*: everyone approves what leaves it, and it earns yield.",
 ].join("\n");
 
 /** Naira T-bills over WhatsApp. `tryHandle` answers only messages that are clearly about them and returns false otherwise. */

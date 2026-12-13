@@ -43,4 +43,15 @@ describe("purse requests", () => {
     expect(parsePurseRequest("claim overdue loan from purse Trip")).toMatchObject({ intent: "claim" });
     expect(parsePurseRequest("take the collateral from purse Trip")).toMatchObject({ intent: "claim" });
   });
+  it("understands what people call a shared fund", () => {
+    expect(parsePurseRequest("I also want to create a locked multi wallet")).toMatchObject({ intent: "help" });
+    expect(parsePurseRequest("create a multisig wallet")).toMatchObject({ intent: "help" });
+    expect(parsePurseRequest("create a shared wallet called Trip with +2348012345678, +2348098765432, 5000 each")).toMatchObject({ intent: "create", name: "Trip" });
+    expect(parsePurseRequest("my multi wallets")).toMatchObject({ intent: "list" });
+  });
+  it("leaves a plain wallet alone", () => {
+    expect(parsePurseRequest("my tngn wallet")).toBeNull();
+    expect(parsePurseRequest("send 100 tngn to wallet addr_test1abcdefghijklmnopqrstuvwxyz")).toBeNull();
+    expect(parsePurseRequest("create a wallet")).toBeNull();
+  });
 });
