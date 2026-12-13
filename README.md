@@ -311,7 +311,7 @@ Purses are shared USDCx funds on Cardano. Members approve over WhatsApp; the bot
 **Turn it on** (off by default; without these the bot runs on test naira only):
 
 1. Create two files on the server (mode 600, never in the repo): the operator wallet (`{"ed25519_sk": "ed25519_sk1…"}`) and a 32-byte hex master secret. **Back the master secret up: lose it and every purse is locked.**
-2. Set `CARDANO_NETWORK` (`preprod` or `mainnet`), `CARDANO_KEY_FILE`, `CARDANO_MASTER_FILE`. Optional: `CARDANO_NGN_PER_USD`, `CARDANO_MAX_UNITS` (cap one purse, in USDCx micro-units), `CARDANO_LOAN_DAYS`, `CARDANO_LTV_PERCENT`. See `.env.example`.
+2. Set `CARDANO_NETWORK` (`preprod` or `mainnet`), `CARDANO_KEY_FILE`, `CARDANO_MASTER_FILE`. Optional: `CARDANO_NGN_PER_USD`, `CARDANO_MAX_UNITS` (cap one purse, in USDCx micro-units), `CARDANO_LOAN_DAYS` (these non-secret settings live in `config.yaml`; collateral follows `BILLS_LTV_PERCENT`). The key files are secrets and stay in the environment. See `.env.example`.
 3. Run `npm run db:push` (adds `ChainJob` and the loan chain fields), then start the bot.
 4. Fund the operator wallet with ADA for fees (and a little USDCx on a testnet demo to top up repayments).
 

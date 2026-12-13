@@ -43,6 +43,14 @@ export const RULES: Record<string, Rule> = {
   CARDANO_TBILL_UNIT: { t: "string" },
   // Purses: the yearly yield on the money in a shared fund.
   PURSE_YIELD_PERCENT: n(0, 100),
+  // Purses on Cardano. The key files (CARDANO_KEY_FILE, CARDANO_MASTER_FILE) are secrets: environment only.
+  CARDANO_NETWORK: e("preprod", "mainnet"),
+  CARDANO_NGN_PER_USD: n(1, 100000),
+  CARDANO_MAX_UNITS: i(1),
+  CARDANO_LOAN_DAYS: i(1, 3650),
+  PURSE_YIELD_SOURCE: e("", "liqwid"),
+  PURSE_STAKE_PERCENT: n(0, 95),
+  LIQWID_MARKET: { t: "string" },
   BILLS_LTV_PERCENT: n(1, 95),
   BILLS_LOAN_RATE_PERCENT: n(0, 200),
   // assistant

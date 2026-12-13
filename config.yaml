@@ -37,6 +37,24 @@ stocks:
   # Purses (shared funds): yearly yield on the money in the purse, percent.
   PURSE_YIELD_PERCENT: 12
 
+purses_on_cardano:
+  # Which chain the purses use. Testnet while we test; "mainnet" only once the dry run has passed.
+  CARDANO_NETWORK: preprod
+  # Naira to the dollar, used to size a purse's USDCx from its test-naira share.
+  CARDANO_NGN_PER_USD: 1500
+  # The most one purse may lock on chain, in USDCx micro-units (1000000 = 1 USDCx). 100 USDCx while testing.
+  CARDANO_MAX_UNITS: 100000000
+  # How long a purse loan runs before the purse may claim its collateral.
+  CARDANO_LOAN_DAYS: 30
+  # Real yield from Liqwid. Leave off on testnet: Liqwid's Preview fails to evaluate supply transactions.
+  # PURSE_YIELD_SOURCE: liqwid
+  # PURSE_STAKE_PERCENT: 70
+  # LIQWID_MARKET: USDCx
+  #
+  # The chain only turns on when the server has CARDANO_KEY_FILE and CARDANO_MASTER_FILE set (secrets, never here).
+  # Without them the bot runs purses on test naira alone. Purses hold USDCx only, so keep them unset until the
+  # operator wallet holds USDCx.
+
 assistant:
   # The research assistant and the intent engine. The API key (STOCKS_LLM_API_KEY) stays in the environment.
   STOCKS_LLM_PROVIDER: meta # meta | groq (groq: openai/gpt-oss-120b, needs GROQ_API_KEY or STOCKS_LLM_API_KEY)

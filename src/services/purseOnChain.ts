@@ -17,7 +17,7 @@ import { userAddress } from "@/services/cardano/keys";
 //   (the asset is always USDCx; there is no setting for it)
 //   CARDANO_NGN_PER_USD    naira to the dollar when sizing the on-chain amount (default 1500)
 //   CARDANO_MAX_UNITS      cap on one purse lock, in the asset's smallest unit (mainnet safety)
-//   CARDANO_LOAN_DAYS / CARDANO_LTV_PERCENT  loan term in days (30) and collateral ratio (50: collateral is principal / 0.5)
+//   CARDANO_LOAN_DAYS      loan term in days (30); collateral is principal / BILLS_LTV_PERCENT (50%: twice the principal)
 // ============================================
 
 const env = process.env;
@@ -90,7 +90,8 @@ async function doSpend(proposalId: string): Promise<string> {
 }
 
 const loanDays = () => Number(env.CARDANO_LOAN_DAYS || 30);
-const ltv = () => BigInt(Math.round(Number(env.CARDANO_LTV_PERCENT || 50)));
+// Same loan-to-value the bot lends against (BILLS_LTV_PERCENT), so chain collateral and the ledger cannot disagree.
+const ltv = () => BigInt(Math.round(Number(env.BILLS_LTV_PERCENT || 50)));
 const termsOf = (loan: any) => ({ borrowerId: loan.userId as string, unit: asset(), principal: loan.principalUnits as bigint, rateBps: loan.rateBps as number, startMs: loan.startMs as bigint, dueMs: loan.dueMs as bigint });
 
 /** The chain terms for a new loan, filled in when it is created. */
