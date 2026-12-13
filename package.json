@@ -51,6 +51,7 @@
     "@prisma/client": "^6.19.3",
     "@privy-io/node": "^0.39.0",
     "@resvg/resvg-js": "^2.6.2",
+    "@scure/base": "^2.5.1",
     "axios": "^1.7.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.7.5",
@@ -66,6 +67,7 @@
     "pg": "^8.23.1",
     "prisma": "^6.19.3",
     "qrcode": "^1.5.4",
+    "viem": "^2.58.13",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

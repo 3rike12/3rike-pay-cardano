@@ -642,3 +642,87 @@ model ConcordiumProof {
 
   @@index([userId, status])
 }
+
+// ============================================
+// Purses: a shared fund. Someone proposes one, each member approves, and an approval locks that member's share.
+// When everyone has approved the purse is active; if anyone declines it is cancelled and every locked share is
+// returned. Amounts are test naira (see TestAccount) until the Cardano side is live.
+//   pending -> active | cancelled
+// ============================================
+model Purse {
+  id           String   @id @default(uuid())
+  name         String
+  creatorId    String
+  threshold    Int                       // approvals needed to spend from it
+  contribution BigInt                    // each member's share, in kobo
+  state        String   @default("pending")
+  chainAddress String?                   // the script address on Cardano, once there is one
+  poolKobo     BigInt   @default(0)      // the money in the purse that is not lent out
+  rateBps      Int      @default(0)      // yearly yield on the pool, simple interest
+  accruedAt    DateTime @default(now())  // yield has been added up to here
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members PurseMember[]
+
+  @@index([state])
+}
+
+model PurseMember {
+  id          String    @id @default(uuid())
+  purseId     String
+  userId      String
+  phone       String
+  status      String    @default("invited")   // invited | approved | declined
+  lockedKobo  BigInt    @default(0)
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  purse Purse @relation(fields: [purseId], references: [id])
+
+  @@unique([purseId, userId])
+  @@index([userId, status])
+}
+
+// A request to spend from the purse or to lend to a member. It runs when `threshold` members approve.
+//   open -> executed | rejected | cancelled
+model PurseProposal {
+  id          String    @id @default(uuid())
+  code        String    @unique              // what people type to answer it: P4821
+  purseId     String
+  proposerId  String
+  kind        String                          // spend | loan
+  destination String    @default("member")    // member | wallet | fiat (spend only)
+  toUserId    String?
+  toAddress   String?
+  amount      BigInt                          // kobo
+  status      String    @default("open")
+  createdAt   DateTime  @default(now())
+  executedAt  DateTime?
+
+  @@index([purseId, status])
+}
+
+model PurseVote {
+  id         String   @id @default(uuid())
+  proposalId String
+  userId     String
+  approve    Boolean
+  createdAt  DateTime @default(now())
+
+  @@unique([proposalId, userId])
+}
+
+// A member's loan from the purse. Simple interest, no automatic liquidation. The share they hold in the purse is the security.
+model PurseLoan {
+  id        String    @id @default(uuid())
+  purseId   String
+  userId    String
+  principal BigInt                            // kobo
+  rateBps   Int
+  status    String    @default("open")        // open | repaid
+  openedAt  DateTime  @default(now())
+  closedAt  DateTime?
+
+  @@index([purseId, userId, status])
+}

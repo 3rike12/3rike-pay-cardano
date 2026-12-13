@@ -36,6 +36,7 @@ import { requestWithdrawal, scheduleWithdrawalVerification } from "@/services/wi
 import { checkLimits } from "@/rails/limits";
 import { randomUUID } from "crypto";
 import { createBillsBot } from "@/bot/bills";
+import { createPurseBot } from "@/bot/purse";
 import { createStockBot, label, sharesText } from "@/bot/stocks";
 import { parseGiftWelcome } from "@/utils/stockNlu";
 import { findUserByPhone, giftShares } from "@/services/stockGifts";
@@ -176,6 +177,7 @@ function toolDepsFor(userId: string, currency: string): ToolDeps {
 
 // Naira T-bills (testnet proof of concept): answers only messages that clearly name a T-bill or a loan against one.
 const billsBot = createBillsBot({ send: (phone, text) => whatsapp.sendTextMessage(phone, text) });
+const purseBot = createPurseBot({ send: (phone, text) => whatsapp.sendTextMessage(phone, text) });
 
 // Stocks: plain-language buying, selling and looking, with a confirm step before anything is charged.
 const stockBot = createStockBot({
@@ -781,7 +783,7 @@ async function showInvoiceConfirm(phone: string, user: any, draft: InvoiceDraft)
  * Crypto path for a confirmed draft: quote a deposit address through NEAR
  * Intents and hand the merchant the address + exact amount to forward.
  * `choice` may carry a token, e.g. "crypto usdt arb"; default is the
- * configured origin asset (USDC on Base).
+ * configured origin asset (USDCx on Cardano).
  */
 async function issueCryptoInvoice(phone: string, user: any, draft: InvoiceDraft, choice: string) {
   try {
@@ -820,7 +822,7 @@ async function issueCryptoInvoice(phone: string, user: any, draft: InvoiceDraft,
       if (!issued) throw new Error("Invoice not found.");
       await resetSession(user.id);
 
-      // Initiate the payment now (default: USDC on Base) so the customer finds
+      // Initiate the payment now (default: USDCx on Cardano) so the customer finds
       // it ready when they open the link. Best effort: the page requests one
       // itself if this fails or the customer picks something else.
       try {
@@ -862,7 +864,7 @@ async function issueCryptoInvoice(phone: string, user: any, draft: InvoiceDraft,
     scheduleCryptoVerification(result.reference);
     await resetSession(user.id);
 
-    const label = result.originLabel || "USDC on base";
+    const label = result.originLabel || "USDCx on Cardano";
     return whatsapp.sendTextMessage(
       phone,
       `*Crypto payment request*\n\n${renderInvoiceSummary(result.invoice as any)}\n\n` +
@@ -1024,7 +1026,7 @@ async function handleWithdrawCommand(phone: string, user: any, args = "") {
   if (await requireVerifiedForPayout(phone, user)) return true;
   const usage =
     "To withdraw, send:\n*withdraw <amount> <token> <network> <wallet address>*\n" +
-    "e.g. *withdraw 50000 usdc base 0x1234…*\nOptionally add a currency after the amount, e.g. *withdraw 20 usd usdt arb 0x…*";
+    "e.g. *withdraw 50000 usdcx cardano addr1…*";
   const parts = args.trim().split(/\s+/).filter(Boolean);
   const amount = Number((parts.shift() || "").replace(/,/g, ""));
   const address = parts.pop() || "";
@@ -1642,6 +1644,7 @@ async function handleIdle(phone: string, user: any, action?: string, text?: stri
     await handleVerifyCommand(phone, user);
     return true;
   }
+  if (text && !action && (await purseBot.tryHandle(phone, user, text))) return true;
   if (text && !action && (await billsBot.tryHandle(phone, user, text))) return true;
   if (text && !action && (await stockBot.tryHandle(phone, user, text))) return true;
 

@@ -1,10 +1,5 @@
 import { payApiRouter } from "@/api/pay";
 import { concordiumApiRouter, agentCardHandler } from "@/api/concordium";
-import { startCryptoSweeper } from "@/services/cryptoSweep";
-import { startCryptoQueue, stopCryptoQueue } from "@/services/cryptoQueue";
-import { relay } from "@/services/relay";
-import { setTreasurySigner } from "@/services/withdrawal";
-import { createPrivySigner } from "@/services/privySigner";
 import { startStockScheduler } from "@/services/stockScheduler";
 import { setBills } from "@/services/bills";
 import { createSimBillsVenue } from "@/services/venues/simBills";
@@ -130,14 +125,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 async function main() {
   logger.info(`Starting ${config.app.name}...`);
 
-  // Treasury payouts: Privy server wallet when configured, otherwise manual
-  // (`npm run cashout:pending`).
-  if (config.privy.enabled) {
-    setTreasurySigner(createPrivySigner());
-    logger.info("Treasury signer: Privy server wallet");
-  } else {
-    logger.info("Treasury signer: none (payouts are parked for manual funding)");
-  }
+  // Cardano only: no EVM treasury signer or cross-chain payment polling. Payouts are parked until the Cardano wallet is wired.
 
   app.listen(config.port, () => {
     logger.info(`${config.app.name} running on port ${config.port}`);
@@ -146,21 +134,6 @@ async function main() {
     logger.info(`AutoRamp webhook: /webhook/autoramp`);
     logger.info(`Notify webhook: /webhook/notify`);
     logger.info(`Health check: /health`);
-
-    // Relay has no webhooks, so payments are found by polling. This durable
-    // background check covers payments whose customer closed the page and
-    // survives restarts (the per-payment timers do not).
-    if (relay.isRelayEnabled()) {
-      // Durable BullMQ queue when Redis is configured; otherwise the in-process sweeper.
-      startCryptoQueue()
-        .then((started) => {
-          if (!started) startCryptoSweeper();
-        })
-        .catch((error: any) => {
-          logger.error("Crypto queue failed to start, using the in-process sweeper", { error: error?.message });
-          startCryptoSweeper();
-        });
-    }
   });
 
   // Stocks need a trading venue; without a complete configuration they stay off.
@@ -178,7 +151,7 @@ async function main() {
   const shutdown = () => {
     stopStockScheduler();
     stopAgentMaintenance();
-    stopCryptoQueue().finally(() => process.exit(0));
+    process.exit(0);
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);

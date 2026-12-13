@@ -254,12 +254,17 @@ export const config = {
   bills: {
     venue: process.env.BILLS_VENUE || "",
     /** Yearly growth of the pilot bill, in percent. */
-    ratePercent: Number(process.env.BILLS_RATE_PERCENT || 18),
+    ratePercent: Number(process.env.BILLS_RATE_PERCENT || 12),
     minNgn: Number(process.env.BILLS_MIN_NGN || 100),
     /** A loan may be at most this percent of the bills' value. */
     ltvPercent: Number(process.env.BILLS_LTV_PERCENT || 50),
     /** Simple yearly interest on a loan, in percent. */
     loanRatePercent: Number(process.env.BILLS_LOAN_RATE_PERCENT || 12),
+  },
+
+  /** Purses (shared funds). The yearly yield on the money sitting in a purse, in percent (simple interest). */
+  purse: {
+    yieldPercent: Number(process.env.PURSE_YIELD_PERCENT || 12),
   },
 
   stocks: {

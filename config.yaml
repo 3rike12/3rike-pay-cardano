@@ -29,9 +29,11 @@ stocks:
   CONCORDIUM_AGENT_BADGE: JyP9Yd9oX5YxUojmsbb9K
   # Which venue fills orders. "demo" = six simulated stocks, no real money (the only venue on the Cardano branch).
   STOCKS_VENUE: demo
-  # Naira T-bills (pilot, test money): "sim" turns them on. The bill grows BILLS_RATE_PERCENT a year; no chain or broker.
+  # Naira T-bills (pilot, test money): "sim" turns them on. The bill grows BILLS_RATE_PERCENT a year (12, same as the loans and purses); no chain or broker.
   BILLS_VENUE: sim
-  BILLS_RATE_PERCENT: 18
+  BILLS_RATE_PERCENT: 12
+  # Purses (shared funds): yearly yield on the money in the purse, percent.
+  PURSE_YIELD_PERCENT: 12
 
 assistant:
   # The research assistant and the intent engine. The API key (STOCKS_LLM_API_KEY) stays in the environment.
