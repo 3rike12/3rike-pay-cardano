@@ -1,0 +1,80 @@
+{
+  "preamble": {
+    "title": "3rike/purse",
+    "description": "Aiken contracts for project '3rike/purse'",
+    "version": "0.0.0",
+    "plutusVersion": "v3",
+    "compiler": {
+      "name": "Aiken",
+      "version": "v1.1.22+39d6b04"
+    },
+    "license": "Apache-2.0"
+  },
+  "validators": [
+    {
+      "title": "purse.purse.spend",
+      "datum": {
+        "title": "datum",
+        "schema": {
+          "$ref": "#/definitions/group~1PurseDatum"
+        }
+      },
+      "redeemer": {
+        "title": "_redeemer",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "compiledCode": "5901de01010029800aba2aba1aba0aab9faab9eaab9dab9a488888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea8006330012259800800c52f5c11323300f3752002660060066466002002602400644b30010018a5eb8226644b3001980099b8f002005a50a51403d133013375200466008008003133004004001403c6eb8c048004c04c0050101bae300f00140352300e300f001912cc0040062900044cdc024004660040046020002806a601a60146ea80066eb0c034c038c038c038c038c038c038c038c038c028dd51806803a444446644b3001325980099b88480000062b30013371290011bad30073012375400b15980099b89375a600e60246ea8014006266ebcdd398019bac30153012375400a602a60246ea80162941010452820208a50404060026eb0c050c044dd500244cdc49bad30063011375400864660020026eb0c054c048dd5002912cc0040062900044cc8966002646600200201044b30010018a508acc004cdc79bae301a0010048a51899801001180d800a02a40611337009001000c40050131bae3016001330020023017001405114a08078c014014c00c00d164020601600260166018002600e6ea80062c8028c020004c020c024004c020004c00cdd5004452689b2b200201",
+      "hash": "8bcc673d7331df0f03e9b457394d8cbb291d59ace33fca0f09f7b566"
+    },
+    {
+      "title": "purse.purse.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "compiledCode": "5901de01010029800aba2aba1aba0aab9faab9eaab9dab9a488888896600264646644b30013370e900118031baa00189919912cc004cdc3a400060126ea8006330012259800800c52f5c11323300f3752002660060066466002002602400644b30010018a5eb8226644b3001980099b8f002005a50a51403d133013375200466008008003133004004001403c6eb8c048004c04c0050101bae300f00140352300e300f001912cc0040062900044cdc024004660040046020002806a601a60146ea80066eb0c034c038c038c038c038c038c038c038c038c028dd51806803a444446644b3001325980099b88480000062b30013371290011bad30073012375400b15980099b89375a600e60246ea8014006266ebcdd398019bac30153012375400a602a60246ea80162941010452820208a50404060026eb0c050c044dd500244cdc49bad30063011375400864660020026eb0c054c048dd5002912cc0040062900044cc8966002646600200201044b30010018a508acc004cdc79bae301a0010048a51899801001180d800a02a40611337009001000c40050131bae3016001330020023017001405114a08078c014014c00c00d164020601600260166018002600e6ea80062c8028c020004c020c024004c020004c00cdd5004452689b2b200201",
+      "hash": "8bcc673d7331df0f03e9b457394d8cbb291d59ace33fca0f09f7b566"
+    }
+  ],
+  "definitions": {
+    "ByteArray": {
+      "dataType": "bytes"
+    },
+    "Data": {
+      "title": "Data",
+      "description": "Any Plutus data."
+    },
+    "Int": {
+      "dataType": "integer"
+    },
+    "List<ByteArray>": {
+      "dataType": "list",
+      "items": {
+        "$ref": "#/definitions/ByteArray"
+      }
+    },
+    "group/PurseDatum": {
+      "title": "PurseDatum",
+      "anyOf": [
+        {
+          "title": "PurseDatum",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "owners",
+              "description": "Verification key hashes of the members.",
+              "$ref": "#/definitions/List<ByteArray>"
+            },
+            {
+              "title": "threshold",
+              "description": "How many of them must sign to spend.",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
