@@ -13,7 +13,7 @@ import { userAddress } from "@/services/cardano/keys";
 //   CARDANO_NETWORK        preprod | mainnet
 //   CARDANO_KEY_FILE       JSON with `ed25519_sk` (the operator wallet), or CARDANO_SECRET_KEY
 //   CARDANO_MASTER_SECRET  or CARDANO_MASTER_FILE: 32 bytes hex, member keys are derived from it
-//   CARDANO_ASSET          unit to hold: "lovelace" (test ADA, default) or the USDCx policy+name
+//   (the asset is always USDCx; there is no setting for it)
 //   CARDANO_NGN_PER_USD    naira to the dollar when sizing the on-chain amount (default 1500)
 //   CARDANO_MAX_UNITS      cap on one purse lock, in the asset's smallest unit (mainnet safety)
 // ============================================
@@ -36,9 +36,14 @@ export function koboToUnits(kobo: bigint): bigint {
   return (kobo * 10_000n) / rate;
 }
 
-const asset = () => env.CARDANO_ASSET || "lovelace";
-/** A USDCx purse also holds a little ADA so its UTxO is valid. */
-const withMinAda = (units: bigint) => (asset() === "lovelace" ? { lovelace: units } : { [asset()]: units, lovelace: 2_000_000n });
+/** USDCx (policy + name) on each network. Purses hold nothing else. */
+export const USDCX = {
+  mainnet: "1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e345553444378",
+  preprod: "31dde3db98ad05feb688d4dbb146b3b6054e1246cbcef98c79b0bf665553444378",
+} as const;
+const asset = () => USDCX[network()];
+/** A purse UTxO also carries ~2 ADA (the ledger requires it); the operator pays it, and it stays with the purse. */
+const withMinAda = (units: bigint) => ({ [asset()]: units, lovelace: 2_000_000n });
 
 let chain: ReturnType<typeof purseChain> | null = null;
 const get = () =>
