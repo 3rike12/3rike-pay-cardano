@@ -4,6 +4,7 @@ import { InsufficientTestFunds, testBalance, testPost } from "@/services/testAcc
 import { OrderRefused } from "@/services/orderErrors";
 import type { StockVenue } from "@/services/stockVenue";
 import { createLogger } from "@/utils/logger";
+import { deliverBills, collectBills } from "@/services/tbillOnChain";
 
 const logger = createLogger("bills");
 
@@ -163,8 +164,10 @@ export async function drive(reference: string): Promise<BillOrderResult> {
       logger.error("Venue reported a fill with no amount; leaving the bill order for review", { reference });
     } else if (o.side === "buy") {
       await testPost({ userId: o.userId, key: key("fill"), billUnits: result.tokenUnits, reason: "bills bought" });
+      await deliverBills(o.userId, result.tokenUnits); // tNGN to their address on Cardano (test money; best effort)
       await move(reference, "funded", "filled", { units: result.tokenUnits });
     } else {
+      await collectBills(o.userId, o.units); // tNGN back from their address (best effort)
       const naira = floorKobo(nairaOf(result.usdcUnits));
       await testPost({ userId: o.userId, key: key("sell-credit"), nairaMinor: kobo(naira), reason: "bills sold" });
       await move(reference, "funded", "filled", { naira });
