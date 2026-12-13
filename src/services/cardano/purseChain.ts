@@ -1,4 +1,5 @@
 import { PURSE_SCRIPT_CODE } from "@/services/cardano/purseScript";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { LOAN_SCRIPT_CODE } from "@/services/cardano/loanScript";
 import { TAG_LABEL, tagMeta } from "@/services/cardano/tag";
 import { deriveUserKey, userAddress } from "@/services/cardano/keys";
@@ -10,6 +11,8 @@ type Network = "Preprod" | "Mainnet";
 export type Assets = Record<string, bigint>;
 export interface Output { address: string; assets: Assets; /** inline datum (CBOR hex) */ datum?: string }
 export interface LoanTerms { borrowerId: string; unit: string; principal: bigint; rateBps: number; startMs: bigint; dueMs: bigint }
+/** A job runs inside this: the signed transaction is handed to `save` (and stored) before it is submitted. */
+export const journalStore = new AsyncLocalStorage<{ save: (hash: string, cbor: string) => Promise<void> }>();
 const YEAR_MS = 31_536_000_000n;
 /** Principal plus simple interest, rounded up: the same arithmetic as the loan validator. */
 export const owedUnits = (principal: bigint, rateBps: number, elapsedMs: bigint) => {
@@ -73,6 +76,13 @@ export async function purseChain(cfg: ChainConfig) {
     return L.Data.to(new L.Constr(0, [deriveUserKey(cfg.masterSecret, t.borrowerId).keyHash, lender, purse, unit === "lovelace" ? "" : unit.slice(0, 56), unit === "lovelace" ? "" : unit.slice(56), t.principal, BigInt(t.rateBps), t.startMs, t.dueMs]));
   };
 
+  /** Save the signed transaction (so a crash cannot lose track of it), then submit it. */
+  const finish = async (signed: any): Promise<string> => {
+    const j = journalStore.getStore();
+    if (j) await j.save(signed.toHash(), signed.toCBOR());
+    return signed.submit();
+  };
+
   // The fetch shim must be active for every provider call, not only construction.
   const withShim = async <T>(fn: () => Promise<T>): Promise<T> => {
     const prev = globalThis.fetch;
@@ -91,7 +101,7 @@ export async function purseChain(cfg: ChainConfig) {
     lock: (memberIds: string[], threshold: number, assets: Assets) =>
       withShim(async () => {
         const tx = await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("purse-lock")).pay.ToContract(address, { kind: "inline", value: datumOf(memberIds, threshold) }, assets).complete();
-        return (await tx.sign.withWallet().complete()).submit();
+        return finish(await tx.sign.withWallet().complete());
       }),
     /** The purse's UTxOs for this member set. */
     utxos: (memberIds: string[], threshold: number) =>
@@ -131,7 +141,7 @@ export async function purseChain(cfg: ChainConfig) {
         if (extra) tx = extra(tx);
         let sb = (await tx.complete()).sign.withWallet();
         for (const k of memberKeys(approvers)) sb = sb.sign.withPrivateKey(k.sk);
-        return (await sb.complete()).submit();
+        return finish(await sb.complete());
       }),
     /** Pay `assets` from the purse to `to`. */
     spend: (memberIds: string[], threshold: number, approvers: string[], to: string, assets: Assets) =>
@@ -170,7 +180,7 @@ export async function purseChain(cfg: ChainConfig) {
           .pay.ToContract(address, { kind: "inline", value: purseDatum }, collateral)
           .addSignerKey(bk.keyHash).validTo(Number(upper));
         if (Object.keys(back).length) tx = tx.pay.ToAddress(borrowerAddr, back); // the borrower keeps what is left
-        return (await (await tx.complete()).sign.withWallet().sign.withPrivateKey(bk.sk).complete()).submit();
+        return finish(await (await tx.complete()).sign.withWallet().sign.withPrivateKey(bk.sk).complete());
       }),
     /** After the due time the purse's members, by their threshold, take the collateral. */
     claimLoan: (memberIds: string[], threshold: number, approvers: string[], t: LoanTerms, now = Date.now()) =>
@@ -185,11 +195,18 @@ export async function purseChain(cfg: ChainConfig) {
         for (const k of memberKeys(approvers)) tx = tx.addSignerKey(k.keyHash);
         let sb = (await tx.complete()).sign.withWallet();
         for (const k of memberKeys(approvers)) sb = sb.sign.withPrivateKey(k.sk);
-        return (await sb.complete()).submit();
+        return finish(await sb.complete());
       }),
     /** Send USDCx from the operator wallet to an address (used to fund a borrower's repayment in the demo). */
     topUp: (to: string, assets: Assets) =>
       withShim(async () => (await (await lucid.newTx().attachMetadata(TAG_LABEL, tagMeta("send")).pay.ToAddress(to, assets).complete()).sign.withWallet().complete()).submit()),
+    /** Submit a transaction that was signed earlier. Safe to repeat: the ledger refuses the same transaction twice. */
+    submitSigned: (cbor: string): Promise<string> => withShim(() => lucid.config().provider.submitTx(cbor)),
+    /** Has this transaction been confirmed on chain? */
+    confirmed: async (hash: string): Promise<boolean> => {
+      const r = await fetch(`${cfg.koiosUrl}/tx_status`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ _tx_hashes: [hash] }) });
+      return Number(((await r.json()) as any[])[0]?.num_confirmations ?? 0) > 0;
+    },
     /** What an address holds on chain. */
     held: (addr: string): Promise<Assets> =>
       withShim(async () => {

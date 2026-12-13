@@ -1,5 +1,6 @@
 import { prisma } from "@/db/prisma";
 import { logger } from "@/utils/logger";
+import { journalStore } from "@/services/cardano/purseChain";
 
 // ============================================
 // Every Cardano step is a job. A failed transaction is retried with growing waits instead of being forgotten, and a
@@ -7,28 +8,61 @@ import { logger } from "@/utils/logger";
 // ============================================
 
 export type JobKind = "lock" | "spend" | "loan" | "repay";
-export type Handler = (refId: string) => Promise<string>;
+/** `run` builds, signs and submits (the signed tx is saved first); `finalize` records the result once the tx is known. */
+export interface Handler { run: (refId: string) => Promise<string>; finalize: (refId: string, txHash: string) => Promise<void> }
+export interface ChainOps { submitSigned: (cbor: string) => Promise<string>; confirmed: (hash: string) => Promise<boolean> }
 export const MAX_ATTEMPTS = 8;
+/** If a saved transaction can no longer be submitted and has not confirmed after this long, it never will: build a new one. */
+export const STALE_SIGNED_MS = 10 * 60_000;
 
 /** Wait before the next try: 30s, 1m, 2m, 4m ... up to an hour. */
 export const backoffMs = (attempts: number) => Math.min(30_000 * 2 ** Math.max(0, attempts - 1), 3_600_000);
 
 const handlers = new Map<JobKind, Handler>();
 export const registerHandler = (kind: JobKind, h: Handler) => void handlers.set(kind, h);
+let getOps: () => Promise<ChainOps> = async () => { throw new Error("chain not configured"); };
+export const setChainOps = (f: () => Promise<ChainOps>) => { getOps = f; };
 
-/** Run (or resume) the job for this thing. Returns the tx hash, or null if it is still pending. */
+/**
+ * Run (or resume) the job for this thing. Returns the tx hash, or null if it is still pending.
+ *
+ * No double spend: the signed transaction and its hash are saved BEFORE it is submitted. If the server dies in between,
+ * the retry does not build a new transaction. It asks the chain about the saved one, and resubmits that very same
+ * transaction if needed (the ledger refuses to apply the same transaction twice).
+ */
 export async function runJob(kind: JobKind, refId: string): Promise<string | null> {
   const h = handlers.get(kind);
   if (!h) return null;
-  let job: any = await prisma.chainJob.upsert({ where: { kind_refId: { kind, refId } }, create: { kind, refId }, update: {} });
+  const job: any = await prisma.chainJob.upsert({ where: { kind_refId: { kind, refId } }, create: { kind, refId }, update: {} });
   if (job.status === "done") return job.txHash ?? null;
   if (job.status === "failed") return null;
   // Claim the attempt, so two workers never run the same job at once.
   const claimed = await prisma.chainJob.updateMany({ where: { id: job.id, status: "pending", attempts: job.attempts }, data: { attempts: job.attempts + 1, nextAt: new Date(Date.now() + 120_000) } });
   if (claimed.count !== 1) return null;
   try {
-    const tx = await h(refId);
-    await prisma.chainJob.update({ where: { id: job.id }, data: { status: "done", txHash: tx, lastError: null } });
+    let tx: string;
+    if (job.signedTx && job.txHash) {
+      const ops = await getOps();
+      if (await ops.confirmed(job.txHash)) tx = job.txHash;
+      else {
+        try {
+          tx = await ops.submitSigned(job.signedTx);
+        } catch (e) {
+          if (await ops.confirmed(job.txHash)) tx = job.txHash;
+          else {
+            // Not on chain and not accepted: it may be in the mempool right now, or its inputs were spent by something else.
+            if (job.signedAt && Date.now() - +new Date(job.signedAt) > STALE_SIGNED_MS)
+              await prisma.chainJob.update({ where: { id: job.id }, data: { signedTx: null, txHash: null, signedAt: null } });
+            throw e;
+          }
+        }
+      }
+    } else {
+      const save = async (hash: string, cbor: string) => void (await prisma.chainJob.update({ where: { id: job.id }, data: { signedTx: cbor, txHash: hash, signedAt: new Date() } }));
+      tx = await journalStore.run({ save }, () => h.run(refId));
+    }
+    await h.finalize(refId, tx);
+    await prisma.chainJob.update({ where: { id: job.id }, data: { status: "done", txHash: tx, signedTx: null, lastError: null } });
     return tx;
   } catch (e: any) {
     const attempts = job.attempts + 1;

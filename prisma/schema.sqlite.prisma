@@ -745,6 +745,8 @@ model ChainJob {
   attempts  Int      @default(0)
   lastError String?
   txHash    String?
+  signedTx  String?                           // the signed transaction, saved BEFORE it is submitted
+  signedAt  DateTime?
   nextAt    DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

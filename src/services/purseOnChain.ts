@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { prisma } from "@/db/prisma";
 import { logger } from "@/utils/logger";
 import { purseChain, owedUnits } from "@/services/cardano/purseChain";
-import { registerHandler, runJob } from "@/services/chainOutbox";
+import { registerHandler, runJob, setChainOps } from "@/services/chainOutbox";
 import { userAddress } from "@/services/cardano/keys";
 
 // ============================================
@@ -70,9 +70,7 @@ async function doLock(purseId: string): Promise<string> {
   const cap = env.CARDANO_MAX_UNITS ? BigInt(env.CARDANO_MAX_UNITS) : null;
   if (cap && units > cap) throw new Error(`purse is above the on-chain cap (${units} > ${cap})`);
   const c = await get();
-  const tx = await c.lock(ids, purse.threshold, withMinAda(units));
-  await prisma.purse.update({ where: { id: purseId }, data: { chainAddress: c.address, chainTx: tx } });
-  return tx;
+  return c.lock(ids, purse.threshold, withMinAda(units));
 }
 
 async function doSpend(proposalId: string): Promise<string> {
@@ -86,9 +84,7 @@ async function doSpend(proposalId: string): Promise<string> {
     prop.destination === "wallet" && prop.toAddress ? prop.toAddress
     : prop.destination === "member" && prop.toUserId ? userAddress(master, prop.toUserId, network())
     : c.operator; // fiat: to the operator wallet, which cashes out
-  const tx = await c.spend(ids, purse.threshold, votes.map((v) => v.userId), to, { [asset()]: koboToUnits(prop.amount as bigint) });
-  await prisma.purseProposal.update({ where: { id: prop.id }, data: { chainTx: tx } });
-  return tx;
+  return c.spend(ids, purse.threshold, votes.map((v) => v.userId), to, { [asset()]: koboToUnits(prop.amount as bigint) });
 }
 
 const loanDays = () => Number(env.CARDANO_LOAN_DAYS || 30);
@@ -111,9 +107,7 @@ async function doLoan(loanId: string): Promise<string> {
   const votes: any[] = prop ? await prisma.purseVote.findMany({ where: { proposalId: prop.id, approve: true } }) : [];
   const c = await get();
   const collateral = (loan.principalUnits * 100n) / ltv();
-  const tx = await c.openLoan(ids, purse.threshold, votes.map((v) => v.userId), termsOf(loan), collateral);
-  await prisma.purseLoan.update({ where: { id: loanId }, data: { chainTx: tx } });
-  return tx;
+  return c.openLoan(ids, purse.threshold, votes.map((v) => v.userId), termsOf(loan), collateral);
 }
 
 /** Repay: the borrower pays principal plus interest to the purse and the collateral comes back. */
@@ -129,15 +123,15 @@ async function doRepay(loanId: string): Promise<string> {
   const need = owedUnits(t.principal, t.rateBps, upper - t.startMs);
   const have = (await c.held(userAddress(readMaster()!, loan.userId, network())))[t.unit] ?? 0n;
   if (have < need) await c.topUp(userAddress(readMaster()!, loan.userId, network()), { [t.unit]: need - have });
-  const tx = await c.repayLoan(ids, purse.threshold, t);
-  await prisma.purseLoan.update({ where: { id: loanId }, data: { repayTx: tx } });
-  return tx;
+  return c.repayLoan(ids, purse.threshold, t);
 }
 
-registerHandler("lock", doLock);
-registerHandler("spend", doSpend);
-registerHandler("loan", doLoan);
-registerHandler("repay", doRepay);
+// What is written once the transaction is known (also when a crashed job is picked up again).
+registerHandler("lock", { run: doLock, finalize: async (id, tx) => void (await prisma.purse.update({ where: { id }, data: { chainAddress: (await get()).address, chainTx: tx } })) });
+registerHandler("spend", { run: doSpend, finalize: async (id, tx) => void (await prisma.purseProposal.update({ where: { id }, data: { chainTx: tx } })) });
+registerHandler("loan", { run: doLoan, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { chainTx: tx } })) });
+registerHandler("repay", { run: doRepay, finalize: async (id, tx) => void (await prisma.purseLoan.update({ where: { id }, data: { repayTx: tx } })) });
+setChainOps(async () => get());
 
 /** Lock a freshly opened purse's money on chain. Returns the tx hash, or null if chain is off or the job is still retrying. */
 export const lockPurse = (purseId: string) => (chainEnabled() ? runJob("lock", purseId) : Promise.resolve(null));
