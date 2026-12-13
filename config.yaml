@@ -40,9 +40,12 @@ stocks:
 purses_on_cardano:
   # Which chain the purses use. Testnet while we test; "mainnet" only once the dry run has passed.
   CARDANO_NETWORK: preprod
+  # What a purse holds on chain. "usdcx" is the real thing. "ada" holds test ADA and only works on preprod (mainnet always
+  # uses USDCx), for testing while there is no USDCx faucet. One test ADA stands in for one dollar.
+  CARDANO_ASSET: ada
   # Naira to the dollar, used to size a purse's USDCx from its test-naira share.
   CARDANO_NGN_PER_USD: 1500
-  # The most one purse may lock on chain, in USDCx micro-units (1000000 = 1 USDCx). 100 USDCx while testing.
+  # The most one purse may lock on chain, in micro-units of that asset (1000000 = 1 USDCx or 1 ADA). 100 while testing.
   CARDANO_MAX_UNITS: 100000000
   # How long a purse loan runs before the purse may claim its collateral.
   CARDANO_LOAN_DAYS: 30
@@ -52,8 +55,8 @@ purses_on_cardano:
   # LIQWID_MARKET: USDCx
   #
   # The chain only turns on when the server has CARDANO_KEY_FILE and CARDANO_MASTER_FILE set (secrets, never here).
-  # Without them the bot runs purses on test naira alone. Purses hold USDCx only, so keep them unset until the
-  # operator wallet holds USDCx.
+  # Without them the bot runs purses on test naira alone. With CARDANO_ASSET: ada the operator wallet
+  # only needs test ADA; with usdcx it must also hold USDCx.
 
 assistant:
   # The research assistant and the intent engine. The API key (STOCKS_LLM_API_KEY) stays in the environment.
